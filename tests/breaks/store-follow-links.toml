@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "store-follow-links"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/chats.rs"
+fault = "Appends follow links in the chat's history path."
+test = "store::chats::tests::links_in_the_chat_path_are_refused"
+command = "cargo test -p ti-core --features breaks --lib -- --exact store::chats::tests::links_in_the_chat_path_are_refused"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "corelog-skip-redact"
+spec = "IT-04"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/corelog.rs"
+fault = "The core log writes lines without redaction."
+test = "corelog::tests::lines_are_redacted_filtered_by_level_and_rotated"
+command = "cargo test -p ti-core --features breaks --lib -- --exact corelog::tests::lines_are_redacted_filtered_by_level_and_rotated"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "model-proxy-raw-json-forward"
+spec = "UT-05"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/model_proxy.rs"
+fault = "Model proxy forwards raw request bytes after Value validation, allowing duplicate-key JSON smuggling."
+test = "model_proxy::tests::duplicate_json_keys_cannot_smuggle_model_or_media"
+command = "cargo test -p ti-core --features breaks --lib -- --exact model_proxy::tests::duplicate_json_keys_cannot_smuggle_model_or_media"

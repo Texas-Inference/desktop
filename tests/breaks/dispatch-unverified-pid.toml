@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "dispatch-unverified-pid"
+spec = "UT-10"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/dispatch.rs"
+fault = "Dispatcher records and kills forged _meta.ti.pid values that are not descendants of agent_pid."
+test = "harness::dispatch::tests::forged_non_descendant_pid_is_never_recorded_or_killed"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::dispatch::tests::forged_non_descendant_pid_is_never_recorded_or_killed"

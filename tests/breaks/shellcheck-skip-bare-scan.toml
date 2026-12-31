@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-skip-bare-scan"
+spec = "UT-13"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "A .git/commondir and a bare repository at or above the project are not noticed."
+test = "shellcheck::tests::commondir_and_bare_repositories_ask"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::commondir_and_bare_repositories_ask"

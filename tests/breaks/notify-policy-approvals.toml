@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "notify-policy-approvals"
+spec = "UT-12"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/notify.rs"
+fault = "Every approval notifies at once, policy decisions included."
+test = "app::notify::tests::only_approvals_a_person_must_answer_notify"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::notify::tests::only_approvals_a_person_must_answer_notify"

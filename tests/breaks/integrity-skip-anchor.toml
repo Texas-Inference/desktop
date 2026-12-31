@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "integrity-skip-anchor"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/integrity.rs"
+fault = "Deleting or rolling back integrity.json alongside a bound file skips the keychain anchor and missing-versions check."
+test = "store::integrity::tests::missing_versions_and_keychain_anchor_stop_rollback"
+command = "cargo test -p ti-core --features breaks --lib -- --exact store::integrity::tests::missing_versions_and_keychain_anchor_stop_rollback"

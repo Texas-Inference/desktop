@@ -1,0 +1,25 @@
+[package]
+name = "ti-mcp-files"
+description = "Built-in ti-files MCP server (spec 6.12) and the macOS sandbox probe (spec 6.11)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ti-mcp-files"
+path = "src/main.rs"
+
+[dependencies]
+ignore = "0.4"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+ti-pathguard = { path = "../ti-pathguard" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,9 @@
+# Deliberate break (RFC-1 L3). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "auditor-allow-write"
+spec = "IT-29"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/broker.rs"
+fault = "Read-only auditor sessions bypass the pre-auto/pre-consent allowlist gate and allow mutating writes."
+test = "it_adversarial_gate"
+command = "cargo test -p ti-testhost --features breaks --test adversarial_gate -- --exact it_adversarial_gate"

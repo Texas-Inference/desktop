@@ -1,0 +1,78 @@
+# cargo-deny policy for the app workspace and the goose-acp tree (check CI-02).
+# harness/build.sh runs it on the patched Goose tree with the accepted
+# advisories from harness/advisories-accepted.toml merged in (unexpired only).
+
+[graph]
+exclude-dev = true
+
+[advisories]
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+
+[licenses]
+# Spec section 8.2 step 5. Any other license fails the build.
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "MPL-2.0",
+  "CC0-1.0",
+  "0BSD",
+  "BSL-1.0",
+  "Unlicense",
+]
+confidence-threshold = 0.9
+# One file serves two trees, so an allowance unused in one tree is expected.
+unused-allowed-license = "allow"
+unused-license-exception = "allow"
+
+# Per-crate exceptions outside the allowlist (deviation recorded in
+# docs/plan/step-03-harness.md). Mozilla's root certificate list ships under
+# CDLA-Permissive-2.0, and MIT-0 is MIT without the attribution clause.
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
+# Same Mozilla root list, as certificates. rustls-platform-verifier pulls it
+# in for wasm32 targets only (ti-core, step 4).
+[[licenses.exceptions]]
+crate = "webpki-root-certs"
+allow = ["CDLA-Permissive-2.0"]
+
+[[licenses.exceptions]]
+crate = "borrow-or-share"
+allow = ["MIT-0"]
+
+# Apache-2.0 with the LLVM exception only adds permissions (Tauri build tree).
+[[licenses.exceptions]]
+crate = "target-lexicon"
+allow = ["Apache-2.0 WITH LLVM-exception"]
+
+[licenses.private]
+# The app's own workspace crates carry Apache-2.0 and are not published.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# The app's own path dependencies have no version; they are never published.
+allow-wildcard-paths = true
+# TLS is rustls only (goose.lock builds Goose with rustls-tls), and the agent
+# has no telemetry client.
+deny = [
+  { crate = "openssl", reason = "TLS is rustls only" },
+  { crate = "openssl-sys", reason = "TLS is rustls only" },
+  { crate = "native-tls", reason = "TLS is rustls only" },
+  { crate = "posthog-rs", reason = "no telemetry" },
+  { crate = "opentelemetry-otlp", reason = "no telemetry" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

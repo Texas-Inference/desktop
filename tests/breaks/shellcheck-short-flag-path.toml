@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-short-flag-path"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "Short options with attached path values (such as rg -f/etc/passwd or git diff -O/etc/passwd) skip path containment."
+test = "shellcheck::tests::short_flag_attached_paths_ask"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::short_flag_attached_paths_ask"

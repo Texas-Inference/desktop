@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Texas Inference captures microphone audio to transcribe your dictated messages locally on your device using Whisper.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Texas Inference uses macOS speech recognition only when you explicitly opt in to Browser speech dictation instead of local Whisper.</string>
+</dict>
+</plist>

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "diagnostics-skip-redact"
+spec = "IT-04"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/diagnostics.rs"
+fault = "The diagnostics export skips redaction."
+test = "app::diagnostics::tests::an_export_holds_no_key_token_or_chat_content"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::diagnostics::tests::an_export_holds_no_key_token_or_chat_content"

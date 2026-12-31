@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "egress-grant-after-cred-end"
+spec = "UT-07"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/egress/proxy.rs"
+fault = "Egress proxy persists AllowAlways host grants even after the credential ended while the prompt was open."
+test = "egress::proxy::tests::ended_credential_does_not_persist_host_grant"
+command = "cargo test -p ti-core --features breaks --lib -- --exact egress::proxy::tests::ended_credential_does_not_persist_host_grant"

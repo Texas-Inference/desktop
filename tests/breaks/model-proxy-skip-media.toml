@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "model-proxy-skip-media"
+spec = "UT-06"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/model_proxy.rs"
+fault = "The remote media check is skipped."
+test = "model_proxy::tests::http_image_url_is_400"
+command = "cargo test -p ti-core --features breaks --lib -- --exact model_proxy::tests::http_image_url_is_400"

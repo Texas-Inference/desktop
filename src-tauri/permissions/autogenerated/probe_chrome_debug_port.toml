@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-probe-chrome-debug-port"
+description = "Enables the probe_chrome_debug_port command without any pre-configured scope."
+commands.allow = ["probe_chrome_debug_port"]
+
+[[permission]]
+identifier = "deny-probe-chrome-debug-port"
+description = "Denies the probe_chrome_debug_port command without any pre-configured scope."
+commands.deny = ["probe_chrome_debug_port"]

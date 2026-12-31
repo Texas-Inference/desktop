@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "rules-skip-confirm"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/rules.rs"
+fault = "apply_rule writes even when the confirm says no."
+test = "app::rules::tests::nothing_is_written_without_approval"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::rules::tests::nothing_is_written_without_approval"

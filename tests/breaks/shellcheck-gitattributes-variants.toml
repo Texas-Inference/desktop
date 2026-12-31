@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-gitattributes-variants"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "The .gitattributes scan skips symlinks, node_modules, and case-variant names."
+test = "shellcheck::tests::gitattributes_symlinks_node_modules_and_case_variants_ask"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::gitattributes_symlinks_node_modules_and_case_variants_ask"

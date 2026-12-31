@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-locate-project"
+description = "Enables the locate_project command without any pre-configured scope."
+commands.allow = ["locate_project"]
+
+[[permission]]
+identifier = "deny-locate-project"
+description = "Denies the locate_project command without any pre-configured scope."
+commands.deny = ["locate_project"]

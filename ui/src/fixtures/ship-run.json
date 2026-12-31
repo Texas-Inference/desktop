@@ -1,0 +1,2887 @@
+{
+  "description": "A ship-card-like run for the delivery step 2 UI: skills load, folders and files are created, a task list advances, a subagent reviews the copy, an outside write and a shell command wait for approval, and the build streams live output.",
+  "projects": [
+    {
+      "id": "proj_acme",
+      "name": "acme-site",
+      "root": "/Users/you/Documents/Texas Inference/acme-site",
+      "missing": false
+    },
+    {
+      "id": "proj_notes",
+      "name": "launch-notes",
+      "root": "/Users/you/Documents/Texas Inference/launch-notes",
+      "missing": false
+    },
+    {
+      "id": "proj_research",
+      "name": "pricing-research",
+      "root": "/Users/you/Dropbox/pricing-research",
+      "missing": true
+    }
+  ],
+  "chats": [
+    {
+      "id": "chat_ship",
+      "projectId": "proj_acme",
+      "title": "New chat",
+      "created": "2026-11-28T16:39:50Z",
+      "updated": "2026-11-28T16:39:50Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    },
+    {
+      "id": "chat_copy",
+      "projectId": "proj_acme",
+      "title": "Tighten the homepage copy",
+      "created": "2026-11-27T11:02:00Z",
+      "updated": "2026-11-27T11:09:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    },
+    {
+      "id": "chat_logo",
+      "projectId": "proj_acme",
+      "title": "Swap the favicon for the new mark",
+      "created": "2026-11-21T09:15:00Z",
+      "updated": "2026-11-21T09:20:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    },
+    {
+      "id": "chat_vault",
+      "projectId": "proj_notes",
+      "title": "Weekly notes cleanup",
+      "created": "2026-11-28T15:10:00Z",
+      "updated": "2026-11-28T15:12:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    },
+    {
+      "id": "chat_teardown",
+      "projectId": "proj_notes",
+      "title": "Competitor teardown",
+      "created": "2026-11-20T14:00:00Z",
+      "updated": "2026-11-20T15:30:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": true,
+      "autoMode": false
+    },
+    {
+      "id": "chat_rates",
+      "projectId": "proj_research",
+      "title": "GPU rental rate card",
+      "created": "2026-11-12T10:00:00Z",
+      "updated": "2026-11-12T10:40:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    }
+  ],
+  "activeChatId": "chat_ship",
+  "trees": {
+    "proj_acme": [
+      ".claude/skills/ship-card/SKILL.md",
+      ".claude/skills/ship-workflow/SKILL.md",
+      "README.md",
+      "astro.config.mjs",
+      "package.json",
+      "public/favicon.svg",
+      "src/layouts/Base.astro",
+      "src/pages/about.md",
+      "src/pages/index.md"
+    ],
+    "proj_notes": [
+      "Weekly/2026-11-21.md",
+      "Weekly/2026-11-28.md",
+      "Archive/2025 drafts/q4.md",
+      "index.md"
+    ]
+  },
+  "files": {
+    "proj_acme": {
+      "package.json": "{\n  \"name\": \"acme-site\",\n  \"version\": \"0.4.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"astro dev\",\n    \"build\": \"astro build\",\n    \"check:links\": \"astro build && node scripts/check-links.mjs\"\n  },\n  \"dependencies\": {\n    \"astro\": \"^5.4.0\"\n  }\n}\n",
+      "README.md": "# acme-site\n\nThe Acme Inference marketing site, built with Astro.\n\n```sh\npnpm install\npnpm dev\n```\n",
+      "astro.config.mjs": "import { defineConfig } from \"astro/config\";\n\nexport default defineConfig({\n  site: \"https://acme.example.com\",\n});\n",
+      "src/pages/index.md": "---\ntitle: Acme Inference\nlayout: ../layouts/Base.astro\n---\n\n# Private inference, priced by the token\n\nRun open models on dedicated GPUs. Your prompts stay yours.\n\n- [About](/about)\n- [Pricing](/pricing)\n- [Docs](https://docs.example.com)\n\nStart with a free key, then pick a monthly plan on the pricing page.\n",
+      "src/pages/about.md": "---\ntitle: About\nlayout: ../layouts/Base.astro\n---\n\n# About Acme\n\nA small team running open models on hardware it owns.\n",
+      "src/layouts/Base.astro": "---\nconst { frontmatter } = Astro.props;\n---\n<html lang=\"en\">\n  <head><title>{frontmatter.title}</title></head>\n  <body><slot /></body>\n</html>\n",
+      "public/favicon.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><circle cx=\"8\" cy=\"8\" r=\"7\"/></svg>\n",
+      ".claude/skills/ship-card/SKILL.md": "---\nname: ship-card\ndescription: Ship an Agent Board card through the ship workflow.\n---\n\n# Ship card\n\nRead the card, plan, build, review, and report.\n",
+      ".claude/skills/ship-workflow/SKILL.md": "---\nname: ship-workflow\ndescription: Brainstorm, plan, test first, review.\n---\n\n# Ship workflow\n\nPlan before code. Review before done.\n",
+      "docs/plan/ab-31-pricing.md": "---\ncard: AB-31\nstatus: in review\nowner: ship-card\n---\n\n# AB-31: pricing page\n\nThe card asks for a public pricing page with three monthly plans. No annual prices, no calculator.\n\n## Scope\n\n- New page `src/pages/pricing.md`, built from `src/data/plans.json`\n- A Pricing link in the home page nav\n- A `check:links` script so broken links fail the build\n\n## Plans\n\n| Plan | Price | Tokens per month |\n|---|---|---|\n| Starter | $49 | 20M |\n| Team | $199 | 100M |\n| Scale | $799 | 500M |\n\n## Review notes\n\nThe copy review flagged two claims the spec does not support. Both are softened in [[pricing]]:\n\n1. \"Fastest inference in Texas\" became \"Low-latency inference from Texas data centers\".\n2. \"Unlimited seats\" became \"Seats included on every plan\".\n\nSee the [Astro images guide](https://docs.astro.build/en/guides/images/) for the missing plan image.\n",
+      "src/pages/pricing.md": "---\ntitle: Pricing\nlayout: ../layouts/Base.astro\n---\n\n# Simple monthly pricing\n\nEvery plan runs on the same private GPUs in Texas. Prompts and outputs are never stored.\n\n## Starter: $49 per month\n\n20M tokens, one API key, email support.\n\n## Team: $199 per month\n\n100M tokens, seats included on every plan, usage alerts.\n\n## Scale: $799 per month\n\n500M tokens, a dedicated rate limit, and a named contact.\n\nLow-latency inference from Texas data centers. Questions? Write to sales.\n",
+      "src/data/plans.json": "{\n  \"plans\": [\n    {\n      \"id\": \"starter\",\n      \"name\": \"Starter\",\n      \"monthly\": 49,\n      \"tokens\": \"20M\"\n    },\n    {\n      \"id\": \"team\",\n      \"name\": \"Team\",\n      \"monthly\": 199,\n      \"tokens\": \"100M\"\n    },\n    {\n      \"id\": \"scale\",\n      \"name\": \"Scale\",\n      \"monthly\": 799,\n      \"tokens\": \"500M\"\n    }\n  ]\n}\n"
+    }
+  },
+  "snapshots": {
+    "proj_acme": {
+      "src/pages/index.md": "---\ntitle: Acme Inference\nlayout: ../layouts/Base.astro\n---\n\n# Private inference, priced by the token\n\nRun open models on dedicated GPUs. Your prompts stay yours.\n\n- [About](/about)\n- [Docs](https://docs.example.com)\n\nStart with a free key and pay as you go.\n",
+      "package.json": "{\n  \"name\": \"acme-site\",\n  \"version\": \"0.4.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"astro dev\",\n    \"build\": \"astro build\"\n  },\n  \"dependencies\": {\n    \"astro\": \"^5.4.0\"\n  }\n}\n"
+    }
+  },
+  "steps": [
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "harness_status",
+        "state": "starting",
+        "detail": "Starting the agent"
+      }
+    },
+    {
+      "delayMs": 0,
+      "userPrompt": {
+        "chatId": "chat_copy",
+        "text": "Tighten the hero copy on the home page. Keep it under 20 words."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_copy"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_copy",
+        "call": {
+          "id": "copy_edit_1",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/pages/index.md",
+            "old_str": "Run open models on dedicated GPUs that you control.",
+            "new_str": "Run open models on dedicated GPUs. Your prompts stay yours."
+          },
+          "sessionId": "sess_copy"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_copy",
+        "toolCallId": "copy_edit_1",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/pages/index.md",
+          "linesAdded": 1,
+          "linesRemoved": 1,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/index.md",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_copy",
+        "messageId": "copy_m1",
+        "text": "The hero now reads: **Run open models on dedicated GPUs. Your prompts stay yours.** That is 11 words."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "turn_ended",
+        "chatId": "chat_copy",
+        "stopReason": "end_turn"
+      }
+    },
+    {
+      "delayMs": 0,
+      "userPrompt": {
+        "chatId": "chat_vault",
+        "text": "Clean up the weekly notes. Archive anything older than a month."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_vault"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_vault",
+        "messageId": "vault_m1",
+        "text": "Twelve notes are older than a month. Removing the old drafts folder first."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_vault",
+        "call": {
+          "id": "vault_shell_1",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "powershell -NoProfile -EncodedCommand UgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBSAGUAYwB1AHIAcwBlACAALQBGAG8AcgBjAGUAIAAnAEEAcgBjAGgAaQB2AGUAXAAyADAAMgA1ACAAZAByAGEAZgB0AHMAJwA="
+          },
+          "sessionId": "sess_vault"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_vault",
+        "approval": {
+          "id": "vault_appr_1",
+          "toolCallId": "vault_shell_1",
+          "sessionId": "sess_vault",
+          "kind": "shell",
+          "risk": "high",
+          "reason": "Runs a shell command",
+          "summary": "powershell -NoProfile -EncodedCommand UgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBSAGUAYwB1AHIAcwBlACAALQBGAG8AcgBjAGUAIAAnAEEAcgBjAGgAaQB2AGUAXAAyADAAMgA1ACAAZAByAGEAZgB0AHMAJwA=",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "powershell -NoProfile -EncodedCommand UgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBSAGUAYwB1AHIAcwBlACAALQBGAG8AcgBjAGUAIAAnAEEAcgBjAGgAaQB2AGUAXAAyADAAMgA1ACAAZAByAGEAZgB0AHMAJwA="
+          },
+          "preview": {
+            "command": "powershell -NoProfile -EncodedCommand UgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBSAGUAYwB1AHIAcwBlACAALQBGAG8AcgBjAGUAIAAnAEEAcgBjAGgAaQB2AGUAXAAyADAAMgA1ACAAZAByAGEAZgB0AHMAJwA="
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "harness_status",
+        "state": "ready",
+        "detail": "Agent ready"
+      }
+    },
+    {
+      "delayMs": 400,
+      "label": "start",
+      "userPrompt": {
+        "chatId": "chat_ship",
+        "text": "Ship card AB-31: add a pricing page to the site with the three monthly plans. Use the ship-card skill, and put a copy of the plan summary on my Desktop when you are done."
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 9800,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "chat_updated",
+        "chat": {
+          "id": "chat_ship",
+          "projectId": "proj_acme",
+          "title": "Ship card AB-31: pricing page",
+          "created": "2026-11-28T16:39:50Z",
+          "updated": "2026-11-28T16:39:52Z",
+          "running": true,
+          "pendingApprovals": 0,
+          "imported": false
+        }
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "The card asks for a "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "pricing page with three monthly "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "plans. Load ship-card first, since "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "it defines the steps, then "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "ship-workflow, which it depends on. "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "After that, read the existing "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "pages so the new page "
+      }
+    },
+    {
+      "delayMs": 70,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_ship",
+        "messageId": "th1",
+        "text": "matches their tone and layout."
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_skill1",
+          "tool": "load_skill",
+          "extension": "skills",
+          "category": "skill",
+          "args": {
+            "name": "ship-card"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_skill1",
+          "toolCallId": "c_skill1",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Patch 0009 confines the files it reads",
+          "summary": "ship-card",
+          "tool": "load_skill",
+          "extension": "skills",
+          "args": {
+            "name": "ship-card"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_skill1",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 350,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_skill1",
+        "status": "completed",
+        "result": {
+          "text": "Loaded skill ship-card (4 files)",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_skill2",
+          "tool": "load_skill",
+          "extension": "skills",
+          "category": "skill",
+          "args": {
+            "name": "ship-workflow"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_skill2",
+          "toolCallId": "c_skill2",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Patch 0009 confines the files it reads",
+          "summary": "ship-workflow",
+          "tool": "load_skill",
+          "extension": "skills",
+          "args": {
+            "name": "ship-workflow"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_skill2",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_skill2",
+        "status": "completed",
+        "result": {
+          "text": "Loaded skill ship-workflow (6 files)",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 24100,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "Loaded **ship-card** and **ship-workflow**. "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "The workflow wants a "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "plan before any code, "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "so the first task "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "is the plan. Here "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "is the task list."
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_ship",
+        "messageId": "m1",
+        "text": "Loaded **ship-card** and **ship-workflow**. The workflow wants a plan before any code, so the first task is the plan. Here is the task list."
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_todo1",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [~] Plan the pricing page\n  - [~] Read the card and the existing pages\n  - [ ] Write docs/plan/ab-31-pricing.md\n- [ ] Build the page\n  - [ ] Plans data in src/data/plans.json\n  - [ ] src/pages/pricing.md\n  - [ ] Link it from the home page and add check:links\n- [ ] Review the copy with a subagent\n- [ ] Run pnpm build\n- [ ] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_c_todo1",
+          "toolCallId": "c_todo1",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: task list",
+          "summary": "Update the task list",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "args": {
+            "content": "- [~] Plan the pricing page\n  - [~] Read the card and the existing pages\n  - [ ] Write docs/plan/ab-31-pricing.md\n- [ ] Build the page\n  - [ ] Plans data in src/data/plans.json\n  - [ ] src/pages/pricing.md\n  - [ ] Link it from the home page and add check:links\n- [ ] Review the copy with a subagent\n- [ ] Run pnpm build\n- [ ] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_c_todo1",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_ship",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan the pricing page",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Read the card and the existing pages",
+            "state": "in_progress",
+            "depth": 1
+          },
+          {
+            "id": "t3",
+            "text": "Write docs/plan/ab-31-pricing.md",
+            "state": "pending",
+            "depth": 1
+          },
+          {
+            "id": "t4",
+            "text": "Build the page",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t5",
+            "text": "Plans data in src/data/plans.json",
+            "state": "pending",
+            "depth": 1
+          },
+          {
+            "id": "t6",
+            "text": "src/pages/pricing.md",
+            "state": "pending",
+            "depth": 1
+          },
+          {
+            "id": "t7",
+            "text": "Link it from the home page and add check:links",
+            "state": "pending",
+            "depth": 1
+          },
+          {
+            "id": "t8",
+            "text": "Review the copy with a subagent",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t9",
+            "text": "Run pnpm build",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t10",
+            "text": "Share a copy to the Desktop",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t-note",
+            "text": "Card AB-31 asks for monthly prices only.",
+            "state": "note",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_todo1",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_tree",
+          "tool": "tree",
+          "extension": "developer",
+          "category": "read",
+          "args": {
+            "path": "."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_tree",
+        "status": "completed",
+        "result": {
+          "text": "9 files",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "."
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_read1",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/pages/index.md"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_read1",
+        "status": "completed",
+        "result": {
+          "text": "---\ntitle: Acme Inference\nlayout: ../layouts/Base.astro\n---\n\n# Private inference, priced by the token\n\nRun open models on dedicated GPUs. Your prompts stay yours.\n\n- [About](/about)\n- [Docs](https://docs.example.com)\n\nStart with a free key and pay as you go.\n",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/index.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_read2",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "package.json"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_read2",
+        "status": "completed",
+        "result": {
+          "text": "{\n  \"name\": \"acme-site\",\n  \"version\": \"0.4.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"astro dev\",\n    \"build\": \"astro build\"\n  },\n  \"dependencies\": {\n    \"astro\": \"^5.4.0\"\n  }\n}\n",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "package.json"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 38600,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_mkdir1",
+          "tool": "ti-files__make_dir",
+          "extension": "ti-files",
+          "category": "file",
+          "args": {
+            "path": "docs/plan"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_mkdir1",
+          "toolCallId": "c_mkdir1",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "docs/plan",
+          "tool": "ti-files__make_dir",
+          "extension": "ti-files",
+          "args": {
+            "path": "docs/plan"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_mkdir1",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_mkdir1",
+        "status": "completed",
+        "result": {
+          "text": "Created docs/plan",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "docs/plan/"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "docs/",
+            "kind": "added"
+          },
+          {
+            "path": "docs/plan/",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_write_plan",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "docs/plan/ab-31-pricing.md",
+            "content": "---\ncard: AB-31\nstatus: in review\nowner: ship-card\n---\n\n# AB-31: pricing page\n\nThe card asks for a public pricing page with three monthly plans. No annual prices, no calculator.\n\n## Scope\n\n- New page `src/pages/pricing.md`, built from `src/data/plans.json`\n- A Pricing link in the home page nav\n- A `check:links` script so broken links fail the build\n\n## Plans\n\n| Plan | Price | Tokens per month |\n|---|---|---|\n| Starter | $49 | 20M |\n| Team | $199 | 100M |\n| Scale | $799 | 500M |\n\n## Review notes\n\nThe copy review flagged two claims the spec does not support. Both are softened in [[pricing]]:\n\n1. \"Fastest inference in Texas\" became \"Low-latency inference from Texas data centers\".\n2. \"Unlimited seats\" became \"Seats included on every plan\".\n\nSee the [Astro images guide](https://docs.astro.build/en/guides/images/) for the missing plan image.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_write_plan",
+          "toolCallId": "c_write_plan",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "docs/plan/ab-31-pricing.md",
+          "tool": "write",
+          "extension": "developer",
+          "args": {
+            "path": "docs/plan/ab-31-pricing.md"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_write_plan",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_write_plan",
+        "status": "completed",
+        "result": {
+          "text": "Created docs/plan/ab-31-pricing.md",
+          "linesAdded": 32,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "docs/plan/ab-31-pricing.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "docs/plan/ab-31-pricing.md",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_todo2",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [~] Build the page\n  - [~] Plans data in src/data/plans.json\n  - [ ] src/pages/pricing.md\n  - [ ] Link it from the home page and add check:links\n- [ ] Review the copy with a subagent\n- [ ] Run pnpm build\n- [ ] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_c_todo2",
+          "toolCallId": "c_todo2",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: task list",
+          "summary": "Update the task list",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [~] Build the page\n  - [~] Plans data in src/data/plans.json\n  - [ ] src/pages/pricing.md\n  - [ ] Link it from the home page and add check:links\n- [ ] Review the copy with a subagent\n- [ ] Run pnpm build\n- [ ] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_c_todo2",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_ship",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan the pricing page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Read the card and the existing pages",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t3",
+            "text": "Write docs/plan/ab-31-pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t4",
+            "text": "Build the page",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t5",
+            "text": "Plans data in src/data/plans.json",
+            "state": "in_progress",
+            "depth": 1
+          },
+          {
+            "id": "t6",
+            "text": "src/pages/pricing.md",
+            "state": "pending",
+            "depth": 1
+          },
+          {
+            "id": "t7",
+            "text": "Link it from the home page and add check:links",
+            "state": "pending",
+            "depth": 1
+          },
+          {
+            "id": "t8",
+            "text": "Review the copy with a subagent",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t9",
+            "text": "Run pnpm build",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t10",
+            "text": "Share a copy to the Desktop",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t-note",
+            "text": "Card AB-31 asks for monthly prices only.",
+            "state": "note",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_todo2",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_mkdir2",
+          "tool": "ti-files__make_dir",
+          "extension": "ti-files",
+          "category": "file",
+          "args": {
+            "path": "src/data"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_mkdir2",
+          "toolCallId": "c_mkdir2",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "src/data",
+          "tool": "ti-files__make_dir",
+          "extension": "ti-files",
+          "args": {
+            "path": "src/data"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_mkdir2",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 150,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_mkdir2",
+        "status": "completed",
+        "result": {
+          "text": "Created src/data",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/data/"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/data/",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_write_data",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/data/plans.json",
+            "content": "{\n  \"plans\": [\n    {\n      \"id\": \"starter\",\n      \"name\": \"Starter\",\n      \"monthly\": 49,\n      \"tokens\": \"20M\"\n    },\n    {\n      \"id\": \"team\",\n      \"name\": \"Team\",\n      \"monthly\": 199,\n      \"tokens\": \"100M\"\n    },\n    {\n      \"id\": \"scale\",\n      \"name\": \"Scale\",\n      \"monthly\": 799,\n      \"tokens\": \"500M\"\n    }\n  ]\n}\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_write_data",
+          "toolCallId": "c_write_data",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "src/data/plans.json",
+          "tool": "write",
+          "extension": "developer",
+          "args": {
+            "path": "src/data/plans.json"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_write_data",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_write_data",
+        "status": "completed",
+        "result": {
+          "text": "Created src/data/plans.json",
+          "linesAdded": 22,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/data/plans.json"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/data/plans.json",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_write_page",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/pages/pricing.md",
+            "content": "---\ntitle: Pricing\nlayout: ../layouts/Base.astro\n---\n\n# Simple monthly pricing\n\nEvery plan runs on the same private GPUs in Texas. Prompts and outputs are never stored.\n\n## Starter: $49 per month\n\n20M tokens, one API key, email support.\n\n## Team: $199 per month\n\n100M tokens, seats included on every plan, usage alerts.\n\n## Scale: $799 per month\n\n500M tokens, a dedicated rate limit, and a named contact.\n\nLow-latency inference from Texas data centers. Questions? Write to sales.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_write_page",
+          "toolCallId": "c_write_page",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "src/pages/pricing.md",
+          "tool": "write",
+          "extension": "developer",
+          "args": {
+            "path": "src/pages/pricing.md"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_write_page",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_write_page",
+        "status": "completed",
+        "result": {
+          "text": "Created src/pages/pricing.md",
+          "linesAdded": 22,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/pricing.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/pages/pricing.md",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_edit_index",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/pages/index.md",
+            "old_str": "- [About](/about)\n",
+            "new_str": "- [About](/about)\n- [Pricing](/pricing)\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_edit_index",
+          "toolCallId": "c_edit_index",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "src/pages/index.md",
+          "tool": "edit",
+          "extension": "developer",
+          "args": {
+            "path": "src/pages/index.md"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_edit_index",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_edit_index",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/pages/index.md",
+          "linesAdded": 2,
+          "linesRemoved": 1,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/index.md",
+            "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/pages/index.md",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_edit_pkg",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "package.json",
+            "old_str": "\"build\": \"astro build\"",
+            "new_str": "\"build\": \"astro build\",\n    \"check:links\": \"astro build && node scripts/check-links.mjs\""
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_edit_pkg",
+          "toolCallId": "c_edit_pkg",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "package.json",
+          "tool": "edit",
+          "extension": "developer",
+          "args": {
+            "path": "package.json"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_edit_pkg",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_edit_pkg",
+        "status": "completed",
+        "result": {
+          "text": "Edited package.json",
+          "linesAdded": 2,
+          "linesRemoved": 1,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "package.json",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "package.json",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_ship"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 71300,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_todo3",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [x] Build the page\n  - [x] Plans data in src/data/plans.json\n  - [x] src/pages/pricing.md\n  - [x] Link it from the home page and add check:links\n- [~] Review the copy with a subagent\n- [ ] Run pnpm build\n- [ ] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_c_todo3",
+          "toolCallId": "c_todo3",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: task list",
+          "summary": "Update the task list",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [x] Build the page\n  - [x] Plans data in src/data/plans.json\n  - [x] src/pages/pricing.md\n  - [x] Link it from the home page and add check:links\n- [~] Review the copy with a subagent\n- [ ] Run pnpm build\n- [ ] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_c_todo3",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_ship",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan the pricing page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Read the card and the existing pages",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t3",
+            "text": "Write docs/plan/ab-31-pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t4",
+            "text": "Build the page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t5",
+            "text": "Plans data in src/data/plans.json",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t6",
+            "text": "src/pages/pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t7",
+            "text": "Link it from the home page and add check:links",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t8",
+            "text": "Review the copy with a subagent",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t9",
+            "text": "Run pnpm build",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t10",
+            "text": "Share a copy to the Desktop",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t-note",
+            "text": "Card AB-31 asks for monthly prices only.",
+            "state": "note",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_todo3",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_delegate",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Review the pricing copy in src/pages/pricing.md against docs/plan/ab-31-pricing.md. Flag any claim the plan does not support."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_delegate",
+          "toolCallId": "c_delegate",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Subagent tool calls still come back for approval",
+          "summary": "Subagent",
+          "tool": "delegate",
+          "extension": "summon",
+          "args": {
+            "instructions": "Review the pricing copy in src/pages/pricing.md against docs/plan/ab-31-pricing.md. Flag any claim the plan does not support."
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_delegate",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_delegate",
+        "status": "in_progress",
+        "subagentSessionId": "sess_sub_1"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "s_read1",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "docs/plan/ab-31-pricing.md"
+          },
+          "sessionId": "sess_sub_1",
+          "parentId": "c_delegate"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "s_read1",
+        "status": "completed",
+        "result": {
+          "text": "---\ncard: AB-31\nstatus: in review\nowner: ship-card\n---\n\n# AB-31: pricing page\n\nThe card asks for a public pricing page with three monthly plans. No annual prices, no calculator.\n\n## Scope\n\n- New page `src/pages/pricing.md`, built from `src/data/plans.json`\n- A Pricing link in the home page nav\n- A `check:links` script so broken links fail the build\n\n## Plans\n\n| Plan | Price | Tokens per month |\n|---|---|---|\n| Starter | $49 | 20M |\n| Team | $199 | 100M |\n| Scale | $799 | 500M |\n\n## Review notes\n\nThe copy review flagged two claims the spec does not support. Both are softened in [[pricing]]:\n\n1. \"Fastest inference in Texas\" became \"Low-latency inference from Texas data centers\".\n2. \"Unlimited seats\" became \"Seats included on every plan\".\n\nSee the [Astro images guide](https://docs.astro.build/en/guides/images/) for the missing plan image.\n",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "docs/plan/ab-31-pricing.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "s_read2",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/pages/pricing.md"
+          },
+          "sessionId": "sess_sub_1",
+          "parentId": "c_delegate"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "s_read2",
+        "status": "completed",
+        "result": {
+          "text": "---\ntitle: Pricing\nlayout: ../layouts/Base.astro\n---\n\n# Simple monthly pricing\n\nEvery plan runs on the same private GPUs in Texas. Prompts and outputs are never stored.\n\n## Starter: $49 per month\n\n20M tokens, one API key, email support.\n\n## Team: $199 per month\n\n100M tokens, seats included on every plan, usage alerts.\n\n## Scale: $799 per month\n\n500M tokens, a dedicated rate limit, and a named contact.\n\nLow-latency inference from Texas data centers. Questions? Write to sales.\n",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/pricing.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "s_edit",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/pages/pricing.md",
+            "old_str": "Fastest inference in Texas.",
+            "new_str": "Low-latency inference from Texas data centers."
+          },
+          "sessionId": "sess_sub_1",
+          "parentId": "c_delegate"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_s_edit",
+          "toolCallId": "s_edit",
+          "sessionId": "sess_sub_1",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "src/pages/pricing.md",
+          "tool": "edit",
+          "extension": "developer",
+          "args": {
+            "path": "src/pages/pricing.md"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_s_edit",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "s_edit",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/pages/pricing.md",
+          "linesAdded": 1,
+          "linesRemoved": 1,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/pricing.md",
+            "line": 23
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_delegate",
+        "status": "completed",
+        "subagentSessionId": "sess_sub_1",
+        "result": {
+          "text": "Two claims were not in the plan. Softened \"Fastest inference in Texas\" and \"Unlimited seats\". No other issues.",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 93400,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "The review softened two "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "claims. Next, the build, "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "and the copy for "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "your Desktop. Writing outside "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "the project needs your "
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "approval."
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_ship",
+        "messageId": "m2",
+        "text": "The review softened two claims. Next, the build, and the copy for your Desktop. Writing outside the project needs your approval."
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_todo4",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [x] Build the page\n  - [x] Plans data in src/data/plans.json\n  - [x] src/pages/pricing.md\n  - [x] Link it from the home page and add check:links\n- [x] Review the copy with a subagent\n- [~] Run pnpm build\n- [~] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_c_todo4",
+          "toolCallId": "c_todo4",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: task list",
+          "summary": "Update the task list",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [x] Build the page\n  - [x] Plans data in src/data/plans.json\n  - [x] src/pages/pricing.md\n  - [x] Link it from the home page and add check:links\n- [x] Review the copy with a subagent\n- [~] Run pnpm build\n- [~] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_c_todo4",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_ship",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan the pricing page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Read the card and the existing pages",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t3",
+            "text": "Write docs/plan/ab-31-pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t4",
+            "text": "Build the page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t5",
+            "text": "Plans data in src/data/plans.json",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t6",
+            "text": "src/pages/pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t7",
+            "text": "Link it from the home page and add check:links",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t8",
+            "text": "Review the copy with a subagent",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t9",
+            "text": "Run pnpm build",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t10",
+            "text": "Share a copy to the Desktop",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t-note",
+            "text": "Card AB-31 asks for monthly prices only.",
+            "state": "note",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_todo4",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_share",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "/Users/you/Desktop/pricing-share.md",
+            "content": "# Acme pricing (draft for review)\n\nStarter $49, Team $199, Scale $799 per month.\nFull page: src/pages/pricing.md in the acme-site project.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "appr_share",
+          "toolCallId": "c_share",
+          "sessionId": "sess_main",
+          "kind": "outside_write",
+          "risk": "high",
+          "reason": "Writes outside the project folder: /Users/you/Desktop/pricing-share.md",
+          "summary": "/Users/you/Desktop/pricing-share.md",
+          "tool": "write",
+          "extension": "developer",
+          "args": {
+            "path": "/Users/you/Desktop/pricing-share.md",
+            "content": "# Acme pricing (draft for review)\n\nStarter $49, Team $199, Scale $799 per month.\nFull page: src/pages/pricing.md in the acme-site project.\n"
+          },
+          "preview": {
+            "path": "/Users/you/Desktop/pricing-share.md",
+            "contentHead": "# Acme pricing (draft for review)\n\nStarter $49, Team $199, Scale $799 per month.\nFull page: src/pages/pricing.md in the acme-site project.\n"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this path for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_build",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm build"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "label": "approval-gate",
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "appr_build",
+          "toolCallId": "c_build",
+          "sessionId": "sess_main",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Runs a shell command",
+          "summary": "pnpm build",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm build"
+          },
+          "preview": {
+            "command": "pnpm build"
+          },
+          "writtenFiles": [
+            {
+              "path": "package.json",
+              "diff": "@@ -5,7 +5,8 @@\n   \"scripts\": {\n     \"dev\": \"astro dev\",\n-    \"build\": \"astro build\"\n+    \"build\": \"astro build\",\n+    \"check:links\": \"astro build && node scripts/check-links.mjs\"\n   },\n   \"dependencies\": {\n     \"astro\": \"^5.4.0\"\n"
+            }
+          ],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "gate": "appr_share"
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_share",
+        "status": "completed",
+        "result": {
+          "text": "Created /Users/you/Desktop/pricing-share.md",
+          "linesAdded": 4,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "/Users/you/Desktop/pricing-share.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 400,
+      "gate": "appr_build"
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "pid": 48211
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "processes_changed",
+        "chatId": "chat_ship",
+        "processes": [
+          {
+            "pid": 48211,
+            "toolCallId": "c_build",
+            "command": "pnpm build",
+            "started": "2026-11-28T16:42:06Z"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "\n> acme-site@0.4.0 build /Users/you/Documents/Texas Inference/acme-site\n> astro build\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:07 [build] output: \"static\"\n16:42:07 [build] directory: dist/\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:07 [build] Collecting build info...\n16:42:08 [build] Completed in 412ms.\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:08 [build] Building static entrypoints...\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stderr",
+          "text": "(!) src/pages/pricing.md: image /img/plans.png not found, skipped\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:10 [vite] built in 1.62s\n\n generating static routes\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:10 > src/pages/index.md\n16:42:10   /index.html (+12ms)\n"
+        }
+      },
+      "label": "build-running"
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:10 > src/pages/about.md\n16:42:10   /about/index.html (+7ms)\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:10 > src/pages/pricing.md\n16:42:10   /pricing/index.html (+9ms)\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:11 Completed in 96ms.\n"
+        }
+      }
+    },
+    {
+      "delayMs": 450,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "16:42:11 [build] 3 page(s) built in 3.84s\n16:42:11 [build] Complete!\n"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_build",
+        "status": "completed",
+        "result": {
+          "text": "\n> acme-site@0.4.0 build /Users/you/Documents/Texas Inference/acme-site\n> astro build\n\n16:42:07 [build] output: \"static\"\n16:42:07 [build] directory: dist/\n16:42:07 [build] Collecting build info...\n16:42:08 [build] Completed in 412ms.\n16:42:08 [build] Building static entrypoints...\n(!) src/pages/pricing.md: image /img/plans.png not found, skipped\n16:42:10 [vite] built in 1.62s\n\n generating static routes\n16:42:10 > src/pages/index.md\n16:42:10   /index.html (+12ms)\n16:42:10 > src/pages/about.md\n16:42:10   /about/index.html (+7ms)\n16:42:10 > src/pages/pricing.md\n16:42:10   /pricing/index.html (+9ms)\n16:42:11 Completed in 96ms.\n16:42:11 [build] 3 page(s) built in 3.84s\n16:42:11 [build] Complete!\n",
+          "exitCode": 0,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "processes_changed",
+        "chatId": "chat_ship",
+        "processes": []
+      }
+    },
+    {
+      "delayMs": 250,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_ship",
+        "call": {
+          "id": "c_todo5",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [x] Build the page\n  - [x] Plans data in src/data/plans.json\n  - [x] src/pages/pricing.md\n  - [x] Link it from the home page and add check:links\n- [x] Review the copy with a subagent\n- [x] Run pnpm build\n- [x] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_ship",
+        "approval": {
+          "id": "auto_c_todo5",
+          "toolCallId": "c_todo5",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: task list",
+          "summary": "Update the task list",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "args": {
+            "content": "- [x] Plan the pricing page\n  - [x] Read the card and the existing pages\n  - [x] Write docs/plan/ab-31-pricing.md\n- [x] Build the page\n  - [x] Plans data in src/data/plans.json\n  - [x] src/pages/pricing.md\n  - [x] Link it from the home page and add check:links\n- [x] Review the copy with a subagent\n- [x] Run pnpm build\n- [x] Share a copy to the Desktop\n\nCard AB-31 asks for monthly prices only.\n"
+          },
+          "preview": {},
+          "writtenFiles": [],
+          "options": []
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_ship",
+        "approvalId": "auto_c_todo5",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_ship",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan the pricing page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Read the card and the existing pages",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t3",
+            "text": "Write docs/plan/ab-31-pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t4",
+            "text": "Build the page",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t5",
+            "text": "Plans data in src/data/plans.json",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t6",
+            "text": "src/pages/pricing.md",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t7",
+            "text": "Link it from the home page and add check:links",
+            "state": "done",
+            "depth": 1
+          },
+          {
+            "id": "t8",
+            "text": "Review the copy with a subagent",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t9",
+            "text": "Run pnpm build",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t10",
+            "text": "Share a copy to the Desktop",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t-note",
+            "text": "Card AB-31 asks for monthly prices only.",
+            "state": "note",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 80,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_ship",
+        "toolCallId": "c_todo5",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 112400,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "Shipped **AB-31: pricing page** on the "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "working tree. Nothing is committed yet.\n\n### "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "What changed\n\n- `src/pages/pricing.md`: new page with "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "the three plans from `src/data/plans.json`\n- `src/pages/index.md`: "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "the nav links to Pricing\n- `package.json`: "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "a `check:links` script\n- `docs/plan/ab-31-pricing.md`: the plan, "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "with the review notes folded in\n\n### "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "Checks\n\n| Check | Result |\n|---|---|\n| `pnpm "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "build` | 3 pages, exit 0 "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "|\n| Copy review (subagent) | 2 "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "claims softened |\n\nThe build skipped one "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "missing image (`/img/plans.png`). The plan links "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "the [Astro images guide](https://docs.astro.build/en/guides/images/). The old "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "brief is at [brief.pdf](file:///Users/you/Desktop/brief.pdf), which opens "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "from Finder, not from here.\n\nNext: review "
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_delta",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "the diff in **Changes**, then commit."
+      }
+    },
+    {
+      "delayMs": 60,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_ship",
+        "messageId": "m3",
+        "text": "Shipped **AB-31: pricing page** on the working tree. Nothing is committed yet.\n\n### What changed\n\n- `src/pages/pricing.md`: new page with the three plans from `src/data/plans.json`\n- `src/pages/index.md`: the nav links to Pricing\n- `package.json`: a `check:links` script\n- `docs/plan/ab-31-pricing.md`: the plan, with the review notes folded in\n\n### Checks\n\n| Check | Result |\n|---|---|\n| `pnpm build` | 3 pages, exit 0 |\n| Copy review (subagent) | 2 claims softened |\n\nThe build skipped one missing image (`/img/plans.png`). The plan links the [Astro images guide](https://docs.astro.build/en/guides/images/). The old brief is at [brief.pdf](file:///Users/you/Desktop/brief.pdf), which opens from Finder, not from here.\n\nNext: review the diff in **Changes**, then commit."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "chat_updated",
+        "chat": {
+          "id": "chat_ship",
+          "projectId": "proj_acme",
+          "title": "Ship card AB-31: pricing page",
+          "created": "2026-11-28T16:39:50Z",
+          "updated": "2026-11-28T16:42:20Z",
+          "running": false,
+          "pendingApprovals": 0,
+          "imported": false
+        }
+      }
+    },
+    {
+      "delayMs": 100,
+      "label": "end",
+      "event": {
+        "type": "turn_ended",
+        "chatId": "chat_ship",
+        "stopReason": "end_turn"
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "context_compacted",
+        "chatId": "chat_ship",
+        "before": 112400,
+        "after": 18200
+      }
+    },
+    {
+      "delayMs": 0,
+      "label": "compacted",
+      "event": {
+        "type": "usage",
+        "chatId": "chat_ship",
+        "used": 18200,
+        "size": 128000
+      }
+    }
+  ]
+}

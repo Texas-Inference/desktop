@@ -1,0 +1,601 @@
+{
+  "description": "Three chats in two projects at once, for the Waiting for you view: a main-agent approval, a sub-subagent approval, an egress request, a spend pause, and a chat that has gone quiet for over two minutes.",
+  "projects": [
+    {
+      "id": "proj_acme",
+      "name": "acme-site",
+      "root": "/Users/you/Documents/Texas Inference/acme-site",
+      "missing": false
+    },
+    {
+      "id": "proj_notes",
+      "name": "launch-notes",
+      "root": "/Users/you/Documents/Texas Inference/launch-notes",
+      "missing": false
+    }
+  ],
+  "chats": [
+    {
+      "id": "chat_docs",
+      "projectId": "proj_acme",
+      "title": "Rebuild the docs nav",
+      "created": "2026-11-28T16:20:00Z",
+      "updated": "2026-11-28T16:31:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    },
+    {
+      "id": "chat_links",
+      "projectId": "proj_acme",
+      "title": "Audit outbound links",
+      "created": "2026-11-28T16:22:00Z",
+      "updated": "2026-11-28T16:32:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    },
+    {
+      "id": "chat_update",
+      "projectId": "proj_notes",
+      "title": "Q4 investor update",
+      "created": "2026-11-28T16:10:00Z",
+      "updated": "2026-11-28T16:30:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": false
+    }
+  ],
+  "activeChatId": "chat_links",
+  "trees": {
+    "proj_acme": ["docs/guide.md", "docs/api/index.md", "src/data/nav.json", "package.json"],
+    "proj_notes": ["Weekly/2026-11-21.md", "Updates/"]
+  },
+  "files": {},
+  "snapshots": {},
+  "steps": [
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "harness_status",
+        "state": "ready",
+        "detail": "Agent ready"
+      }
+    },
+    {
+      "delayMs": 0,
+      "userPrompt": {
+        "chatId": "chat_update",
+        "text": "Draft the Q4 investor update from the weekly notes."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_update"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_update",
+        "used": 30500,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_update",
+        "call": {
+          "id": "u_read",
+          "tool": "ti-files__search_files",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "Weekly",
+            "query": "revenue"
+          },
+          "sessionId": "sess_u"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_update",
+        "toolCallId": "u_read",
+        "status": "completed",
+        "result": {
+          "text": "6 matches",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_update",
+        "call": {
+          "id": "u_write",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "Updates/2026-Q4.md",
+            "content": "# Q4 update\n"
+          },
+          "sessionId": "sess_u"
+        }
+      }
+    },
+    {
+      "delayMs": 20000,
+      "userPrompt": {
+        "chatId": "chat_docs",
+        "text": "Rebuild the docs nav so every page is two clicks from home."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_docs"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_docs",
+        "used": 22800,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_docs",
+        "messageId": "a_m1",
+        "text": "The nav config is in `src/data/nav.json`. Rebuilding it, then checking the build."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_docs",
+        "call": {
+          "id": "a_edit",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/data/nav.json",
+            "old_str": "[]",
+            "new_str": "[...]"
+          },
+          "sessionId": "sess_a"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_docs",
+        "toolCallId": "a_edit",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/data/nav.json",
+          "linesAdded": 18,
+          "linesRemoved": 4,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/data/nav.json"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/data/nav.json",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_docs"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_docs",
+        "call": {
+          "id": "a_shell",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm docs:build"
+          },
+          "sessionId": "sess_a"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_docs",
+        "approval": {
+          "id": "w_appr_a",
+          "toolCallId": "a_shell",
+          "sessionId": "sess_a",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Runs a shell command",
+          "summary": "pnpm docs:build",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm docs:build"
+          },
+          "preview": {
+            "command": "pnpm docs:build"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 15000,
+      "userPrompt": {
+        "chatId": "chat_links",
+        "text": "Audit every outbound link in docs/ and fix the dead ones."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_links"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_links",
+        "used": 47200,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "b_tree",
+          "tool": "tree",
+          "extension": "developer",
+          "category": "read",
+          "args": {
+            "path": "docs"
+          },
+          "sessionId": "sess_b"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_links",
+        "toolCallId": "b_tree",
+        "status": "completed",
+        "result": {
+          "text": "14 files",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "b_del1",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Check every external link in docs/ and list the dead ones with a replacement."
+          },
+          "sessionId": "sess_b"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_links",
+        "toolCallId": "b_del1",
+        "status": "in_progress",
+        "subagentSessionId": "sess_b_sub1"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "s1_read",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "docs/guide.md"
+          },
+          "sessionId": "sess_b_sub1",
+          "parentId": "b_del1"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_links",
+        "toolCallId": "s1_read",
+        "status": "completed",
+        "result": {
+          "text": "...",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "s1_edit",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "docs/guide.md",
+            "old_str": "http://old.example",
+            "new_str": "https://new.example"
+          },
+          "sessionId": "sess_b_sub1",
+          "parentId": "b_del1"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_links",
+        "toolCallId": "s1_edit",
+        "status": "completed",
+        "result": {
+          "text": "Edited docs/guide.md",
+          "linesAdded": 2,
+          "linesRemoved": 2,
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "docs/guide.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "docs/guide.md",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_links"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "s1_del2",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Run the link checker on docs/api and report each failure."
+          },
+          "sessionId": "sess_b_sub1",
+          "parentId": "b_del1"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_links",
+        "toolCallId": "s1_del2",
+        "status": "in_progress",
+        "subagentSessionId": "sess_b_sub2"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "s2_read",
+          "tool": "ti-files__list_files",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "docs/api"
+          },
+          "sessionId": "sess_b_sub2",
+          "parentId": "s1_del2"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_links",
+        "toolCallId": "s2_read",
+        "status": "completed",
+        "result": {
+          "text": "5 files",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_links",
+        "call": {
+          "id": "s2_shell",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "node scripts/check-links.mjs docs/api"
+          },
+          "sessionId": "sess_b_sub2",
+          "parentId": "s1_del2"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_links",
+        "approval": {
+          "id": "w_appr_b",
+          "toolCallId": "s2_shell",
+          "sessionId": "sess_b_sub2",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Runs a shell command",
+          "summary": "node scripts/check-links.mjs docs/api",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "node scripts/check-links.mjs docs/api"
+          },
+          "preview": {
+            "command": "node scripts/check-links.mjs docs/api"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 4000,
+      "event": {
+        "type": "egress_request",
+        "requestId": "egr_1",
+        "host": "docs.astro.build",
+        "port": 443,
+        "chatId": "chat_links",
+        "command": "curl -sI https://docs.astro.build/en/guides/images/",
+        "group": "Astro"
+      }
+    },
+    {
+      "delayMs": 3000,
+      "event": {
+        "type": "spend_pause",
+        "requests": 150,
+        "window": 600
+      }
+    },
+    {
+      "delayMs": 125000,
+      "label": "end",
+      "event": {
+        "type": "usage",
+        "chatId": "chat_links",
+        "used": 51900,
+        "size": 128000
+      }
+    }
+  ]
+}

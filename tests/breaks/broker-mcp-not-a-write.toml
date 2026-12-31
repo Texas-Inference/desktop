@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "broker-mcp-not-a-write"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/broker.rs"
+fault = "An allowed user MCP call does not count as a write, so exact-command grants survive it."
+test = "harness::broker::tests::an_allowed_user_mcp_call_voids_command_grants"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::broker::tests::an_allowed_user_mcp_call_voids_command_grants"

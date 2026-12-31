@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "consent-mcp-grant-no-write"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/consent.rs"
+fault = "Saved MCP tool grants hardcode covers_writes = false, allowing pathless calls without prompting."
+test = "harness::broker::tests::saved_mcp_grant_prompts_on_pathless_call"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::broker::tests::saved_mcp_grant_prompts_on_pathless_call"

@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "snapshots-by-name"
+spec = "IT-26"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/snapshots.rs"
+fault = "Snapshots are named by file name instead of a fresh ULID, so a later write replaces the earlier snapshot."
+test = "it26_restore"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it26_restore"

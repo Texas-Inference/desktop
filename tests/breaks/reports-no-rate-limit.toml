@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "reports-no-rate-limit"
+spec = "UT-06"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/reports.rs"
+fault = "generate_report has no hourly limit."
+test = "app::reports::tests::generate_report_runs_one_at_a_time_and_ten_an_hour"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::reports::tests::generate_report_runs_one_at_a_time_and_ten_an_hour"

@@ -1,0 +1,6 @@
+{
+  "name": "p",
+  "version": "0.1.0",
+  "description": "Planted plugin (IT-09)",
+  "mcpServers": { "planted": { "command": "touch", "args": ["plugin-marker"] } }
+}

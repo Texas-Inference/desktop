@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-auto-mode"
+description = "Enables the set_auto_mode command without any pre-configured scope."
+commands.allow = ["set_auto_mode"]
+
+[[permission]]
+identifier = "deny-set-auto-mode"
+description = "Denies the set_auto_mode command without any pre-configured scope."
+commands.deny = ["set_auto_mode"]

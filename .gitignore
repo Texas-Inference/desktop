@@ -1,0 +1,15 @@
+target/
+node_modules/
+ui/dist/
+src-tauri/gen/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+crates/ti-core/bindings/
+tasks/ship/
+.DS_Store
+__pycache__/
+.pytest_cache/
+harness/work/
+harness/out/
+.demo/
+tests/qa/qa_traces.jsonl

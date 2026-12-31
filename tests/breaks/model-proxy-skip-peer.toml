@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "model-proxy-skip-peer"
+spec = "UT-06"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/model_proxy.rs"
+fault = "The peer check is skipped, so any local process with the token is served."
+test = "model_proxy::tests::right_token_from_another_process_is_403"
+command = "cargo test -p ti-core --features breaks --lib -- --exact model_proxy::tests::right_token_from_another_process_is_403"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "policy-zero-paths-contained"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/policy.rs"
+fault = "A write with zero extracted paths counts as contained."
+test = "policy::tests::write_with_no_path_asks"
+command = "cargo test -p ti-core --features breaks --lib -- --exact policy::tests::write_with_no_path_asks"

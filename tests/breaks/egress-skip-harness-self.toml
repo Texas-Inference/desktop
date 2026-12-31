@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "egress-skip-harness-self"
+spec = "UT-07"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/egress/proxy.rs"
+fault = "Connections from the ti-agent process itself are not denied."
+test = "egress::proxy::tests::harness_self_is_denied_without_a_prompt"
+command = "cargo test -p ti-core --features breaks --lib -- --exact egress::proxy::tests::harness_self_is_denied_without_a_prompt"

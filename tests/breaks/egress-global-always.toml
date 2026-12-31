@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "egress-global-always"
+spec = "UT-07"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/egress/grants.rs"
+fault = "An always grant in one project applies to every project."
+test = "egress::proxy::tests::always_grant_in_project_a_does_not_apply_in_b"
+command = "cargo test -p ti-core --features breaks --lib -- --exact egress::proxy::tests::always_grant_in_project_a_does_not_apply_in_b"

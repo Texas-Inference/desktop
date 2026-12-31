@@ -1,0 +1,2400 @@
+{
+  "description": "A team run in auto mode for the Agents tab v2, the Graph view, roles, failures, and escalations: the lead plans, then starts three subagents in parallel. The API subagent recovers from a failing test on its own. The bundle check fails, the lead tries a lighter chart import, the bundle is still over budget, and the lead escalates the budget decision. The dashboard subagent's contrast check waits on a new network host. Writes and commands run without cards, so only the network request and the escalation reach Waiting for you.",
+  "projects": [
+    {
+      "id": "proj_acme",
+      "name": "acme-site",
+      "root": "/Users/you/Documents/Texas Inference/acme-site",
+      "missing": false,
+      "autoModeDefault": true
+    },
+    {
+      "id": "proj_notes",
+      "name": "launch-notes",
+      "root": "/Users/you/Documents/Texas Inference/launch-notes",
+      "missing": false
+    }
+  ],
+  "chats": [
+    {
+      "id": "chat_team",
+      "projectId": "proj_acme",
+      "title": "Ship card AB-44: usage dashboard",
+      "created": "2026-11-28T17:00:00Z",
+      "updated": "2026-11-28T17:06:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false,
+      "autoMode": true
+    },
+    {
+      "id": "chat_docs",
+      "projectId": "proj_acme",
+      "title": "Rebuild the docs nav",
+      "created": "2026-11-28T15:20:00Z",
+      "updated": "2026-11-28T15:41:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false
+    },
+    {
+      "id": "chat_update",
+      "projectId": "proj_notes",
+      "title": "Q4 investor update",
+      "created": "2026-11-28T14:10:00Z",
+      "updated": "2026-11-28T14:30:00Z",
+      "running": false,
+      "pendingApprovals": 0,
+      "imported": false
+    }
+  ],
+  "activeChatId": "chat_team",
+  "trees": {
+    "proj_acme": [
+      "src/lib/db.ts",
+      "src/pages/index.astro",
+      "src/components/Chart.astro",
+      "src/styles/tokens.css",
+      "scripts/contrast.mjs",
+      "package.json",
+      "src/lib/chart.ts"
+    ],
+    "proj_notes": ["Weekly/2026-11-21.md"]
+  },
+  "files": {
+    "proj_acme": {
+      "src/api/usage.ts": "import { db } from \"../lib/db\";\n\n/** Daily token totals per model for the signed-in account. */\nexport async function GET({ locals }) {\n  const rows = await db.usage.daily(locals.account.id, { days: 30 });\n  return Response.json(\n    rows.map((r) => ({ day: r.day, model: r.model, tokens: r.tokens })),\n  );\n}\n",
+      "src/components/Chart.astro": "---\nconst { data, color = \"var(--accent)\" } = Astro.props;\nconst max = Math.max(...data.map((d) => d.tokens));\n---\n<svg viewBox=\"0 0 300 120\" role=\"img\" aria-label=\"Tokens per day\">\n  {data.map((d, i) => (\n    <rect x={i * 10} y={120 - (d.tokens / max) * 110} width=\"8\"\n      height={(d.tokens / max) * 110} fill={color} rx=\"1.5\" />\n  ))}\n</svg>\n",
+      "src/pages/usage.astro": "---\ntitle: Usage\nlayout: ../layouts/Base.astro\n---\n",
+      "docs/plan/ab-44-usage.md": "# AB-44 usage dashboard\n",
+      "tests/usage.test.ts": "import { test } from \"vitest\";\n",
+      "src/lib/chart.ts": "import {\n  Chart,\n  LineController,\n  LineElement,\n  PointElement,\n  LinearScale,\n  CategoryScale,\n} from \"chart.js\";\n\nChart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale);\n\nexport { Chart };\n"
+    }
+  },
+  "snapshots": {
+    "proj_acme": {
+      "src/components/Chart.astro": "---\nconst { data } = Astro.props;\n---\n<svg viewBox=\"0 0 300 120\">\n  {data.map((d, i) => (\n    <rect x={i * 10} y={120 - d.tokens} width=\"8\"\n      height={d.tokens} fill=\"#888\" />\n  ))}\n</svg>\n",
+      "src/lib/chart.ts": "import Chart from \"chart.js/auto\";\n\nexport { Chart };\n"
+    }
+  },
+  "steps": [
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "harness_status",
+        "state": "ready",
+        "detail": "Agent ready"
+      }
+    },
+    {
+      "delayMs": 0,
+      "label": "start",
+      "userPrompt": {
+        "chatId": "chat_team",
+        "text": "Ship card AB-44: add a usage dashboard. Split the API, the page, and the bundle check across subagents so they run in parallel."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "turn_started",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_team",
+        "used": 11800,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_team",
+        "messageId": "th1",
+        "text": "The card has three parts that do not touch the same files: "
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_team",
+        "messageId": "th1",
+        "text": "the API route, the page, and the bundle budget. "
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "thought_delta",
+        "chatId": "chat_team",
+        "messageId": "th1",
+        "text": "Plan first, then hand each part to its own subagent."
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_skill",
+          "tool": "load_skill",
+          "extension": "skills",
+          "category": "skill",
+          "args": {
+            "name": "ship-card"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_skill",
+        "status": "completed",
+        "result": {
+          "text": "Loaded skill ship-card (4 files)",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 2000,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_todo1",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [~] Plan AB-44\n- [ ] Usage API route\n- [ ] Dashboard page\n- [ ] Bundle budget"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_team",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan AB-44",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Usage API route",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t3",
+            "text": "Dashboard page",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "id": "t4",
+            "text": "Bundle budget",
+            "state": "pending",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_todo1",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_read0",
+          "tool": "tree",
+          "extension": "developer",
+          "category": "read",
+          "args": {
+            "path": "."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_read0",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "."
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_read1",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/lib/db.ts"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_read1",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/lib/db.ts"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_read2",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/pages/index.astro"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_read2",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/pages/index.astro"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_read3",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "package.json"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_read3",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "package.json"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_team",
+        "used": 34200,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 2500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_plan",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "docs/plan/ab-44-usage.md",
+            "content": "# AB-44 usage dashboard\n"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_m_plan",
+          "toolCallId": "m_plan",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_m_plan",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 2200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_plan",
+        "status": "completed",
+        "result": {
+          "text": "Created docs/plan/ab-44-usage.md",
+          "truncated": false,
+          "linesAdded": 31
+        },
+        "locations": [
+          {
+            "path": "docs/plan/ab-44-usage.md"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "docs/plan/ab-44-usage.md",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_team",
+        "messageId": "a1",
+        "text": "The plan is in `docs/plan/ab-44-usage.md`. Starting three subagents in parallel: the API route, the dashboard page, and the bundle budget check."
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_todo2",
+          "tool": "todo__todo_write",
+          "extension": "todo",
+          "category": "tasks",
+          "args": {
+            "content": "- [x] Plan AB-44\n- [~] Usage API route\n- [~] Dashboard page\n- [~] Bundle budget"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tasks_updated",
+        "chatId": "chat_team",
+        "tasks": [
+          {
+            "id": "t1",
+            "text": "Plan AB-44",
+            "state": "done",
+            "depth": 0
+          },
+          {
+            "id": "t2",
+            "text": "Usage API route",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t3",
+            "text": "Dashboard page",
+            "state": "in_progress",
+            "depth": 0
+          },
+          {
+            "id": "t4",
+            "text": "Bundle budget",
+            "state": "in_progress",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_todo2",
+        "status": "completed",
+        "result": {
+          "text": "Task list updated",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "d_api",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Role: Build Engineer\nBuild the usage API route in src/api/usage.ts, with tests."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_d_api",
+          "toolCallId": "d_api",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: subagent",
+          "summary": "Auto-approved: subagent",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_d_api",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "d_api",
+        "status": "in_progress",
+        "subagentSessionId": "sess_api"
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "d_ui",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Role: Build Engineer\nBuild the dashboard page and its chart in src/pages/usage.astro."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_d_ui",
+          "toolCallId": "d_ui",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: subagent",
+          "summary": "Auto-approved: subagent",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_d_ui",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "d_ui",
+        "status": "in_progress",
+        "subagentSessionId": "sess_ui"
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "d_bundle",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Role: Engineering Bar\nCheck the production bundle stays under the 200 kB budget."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_d_bundle",
+          "toolCallId": "d_bundle",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: subagent",
+          "summary": "Auto-approved: subagent",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_d_bundle",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "d_bundle",
+        "status": "in_progress",
+        "subagentSessionId": "sess_bundle"
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_read",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/lib/db.ts"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "u_read",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/components/Chart.astro"
+          },
+          "sessionId": "sess_ui",
+          "parentId": "d_ui"
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_read",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/lib/db.ts"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "b_build",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm build --report"
+          },
+          "sessionId": "sess_bundle",
+          "parentId": "d_bundle"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_b_build",
+          "toolCallId": "b_build",
+          "sessionId": "sess_bundle",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Auto-approved (auto mode)",
+          "summary": "pnpm build --report",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm build --report"
+          },
+          "preview": {
+            "command": "pnpm build --report",
+            "workingDir": "/Users/you/Documents/Texas Inference/acme-site"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_b_build",
+        "decision": "allow_once",
+        "by": "policy",
+        "autoMode": true
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "b_build",
+        "status": "in_progress",
+        "pid": 51022
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "u_read",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/components/Chart.astro"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 2500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_write",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/api/usage.ts",
+            "content": "export async function GET() {}\n"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_a_write",
+          "toolCallId": "a_write",
+          "sessionId": "sess_api",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_a_write",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "b_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "text": "> acme-site@0.5.0 build\n> astro build --report\n\n",
+          "stream": "stdout"
+        }
+      }
+    },
+    {
+      "delayMs": 2000,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_write",
+        "status": "completed",
+        "result": {
+          "text": "Created src/api/usage.ts",
+          "truncated": false,
+          "linesAdded": 48
+        },
+        "locations": [
+          {
+            "path": "src/api/usage.ts"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/api/usage.ts",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 1800,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "u_edit",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/components/Chart.astro",
+            "old_str": "fill=\"#888\"",
+            "new_str": "fill={color}"
+          },
+          "sessionId": "sess_ui",
+          "parentId": "d_ui"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_u_edit",
+          "toolCallId": "u_edit",
+          "sessionId": "sess_ui",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_u_edit",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "b_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "text": "17:02:11 [build] Building static entrypoints...\n17:02:13 [vite] built in 1.84s\n",
+          "stream": "stdout"
+        }
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "u_edit",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/components/Chart.astro",
+          "truncated": false,
+          "linesAdded": 14,
+          "linesRemoved": 6
+        },
+        "locations": [
+          {
+            "path": "src/components/Chart.astro"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/components/Chart.astro",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_team",
+        "used": 52700,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 2000,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_test_w",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "tests/usage.test.ts",
+            "content": "test('usage', () => {})\n"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_a_test_w",
+          "toolCallId": "a_test_w",
+          "sessionId": "sess_api",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_a_test_w",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test_w",
+        "status": "completed",
+        "result": {
+          "text": "Created tests/usage.test.ts",
+          "truncated": false,
+          "linesAdded": 36
+        },
+        "locations": [
+          {
+            "path": "tests/usage.test.ts"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "tests/usage.test.ts",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_test",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm vitest run tests/usage.test.ts"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_a_test",
+          "toolCallId": "a_test",
+          "sessionId": "sess_api",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Auto-approved (auto mode)",
+          "summary": "pnpm vitest run tests/usage.test.ts",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm vitest run tests/usage.test.ts"
+          },
+          "preview": {
+            "command": "pnpm vitest run tests/usage.test.ts",
+            "workingDir": "/Users/you/Documents/Texas Inference/acme-site"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_a_test",
+        "decision": "allow_once",
+        "by": "policy",
+        "autoMode": true
+      }
+    },
+    {
+      "delayMs": 4000,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test",
+        "status": "in_progress",
+        "pid": 51188
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test",
+        "status": "in_progress",
+        "liveChunk": {
+          "text": " RUN  v5.1.2 /Users/you/Documents/Texas Inference/acme-site\n\n",
+          "stream": "stdout"
+        }
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "u_write",
+          "tool": "write",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/pages/usage.astro",
+            "content": "---\ntitle: Usage\n---\n"
+          },
+          "sessionId": "sess_ui",
+          "parentId": "d_ui"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_u_write",
+          "toolCallId": "u_write",
+          "sessionId": "sess_ui",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_u_write",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "b_build",
+        "status": "in_progress",
+        "liveChunk": {
+          "text": "dist/_astro/usage.B1x9.js   231.4 kB\nBundle budget: 200 kB. Over by 31.4 kB.\n",
+          "stream": "stdout"
+        }
+      },
+      "label": "team-running"
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "b_build",
+        "status": "failed",
+        "result": {
+          "text": "Bundle budget: 200 kB. Over by 31.4 kB.",
+          "exitCode": 1,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "d_bundle",
+        "status": "failed",
+        "result": {
+          "text": "Bundle 31 kB over budget. The production bundle is 231 kB against the 200 kB budget, and the chart library is the largest chunk.",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_team",
+        "messageId": "a2",
+        "text": "The bundle check failed: 231 kB against the 200 kB budget. Trying a lighter chart import first."
+      }
+    },
+    {
+      "delayMs": 1400,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_fix",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/lib/chart.ts",
+            "old_str": "import Chart from \"chart.js/auto\";",
+            "new_str": "import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale } from \"chart.js\";"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_m_fix",
+          "toolCallId": "m_fix",
+          "sessionId": "sess_main",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "edit",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_m_fix",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_fix",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/lib/chart.ts",
+          "truncated": false,
+          "linesAdded": 10,
+          "linesRemoved": 1
+        },
+        "locations": [
+          {
+            "path": "src/lib/chart.ts"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/lib/chart.ts",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": " ✗ tests/usage.test.ts > groups tokens by UTC day\n   expected 30 rows, got 31\n\n Test Files  1 failed (1)\n      Tests  1 failed | 5 passed (6)\n"
+        }
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test",
+        "status": "failed",
+        "result": {
+          "text": " ✗ tests/usage.test.ts > groups tokens by UTC day\n   expected 30 rows, got 31\n\n Tests  1 failed | 5 passed (6)\n",
+          "exitCode": 1,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 1400,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "u_write",
+        "status": "completed",
+        "result": {
+          "text": "Created src/pages/usage.astro",
+          "truncated": false,
+          "linesAdded": 64
+        },
+        "locations": [
+          {
+            "path": "src/pages/usage.astro"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/pages/usage.astro",
+            "kind": "added"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_fix",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/api/usage.ts",
+            "old_str": "{ days: 30 }",
+            "new_str": "{ days: 30, timeZone: \"UTC\" }"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_a_fix",
+          "toolCallId": "a_fix",
+          "sessionId": "sess_api",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "edit",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_a_fix",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_fix",
+        "status": "completed",
+        "result": {
+          "text": "Edited src/api/usage.ts",
+          "truncated": false,
+          "linesAdded": 2,
+          "linesRemoved": 1
+        },
+        "locations": [
+          {
+            "path": "src/api/usage.ts"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "files_changed",
+        "projectId": "proj_acme",
+        "paths": [
+          {
+            "path": "src/api/usage.ts",
+            "kind": "modified"
+          }
+        ],
+        "source": "agent",
+        "chatId": "chat_team"
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_test2",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm vitest run tests/usage.test.ts"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_a_test2",
+          "toolCallId": "a_test2",
+          "sessionId": "sess_api",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Auto-approved (auto mode)",
+          "summary": "pnpm vitest run tests/usage.test.ts",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm vitest run tests/usage.test.ts"
+          },
+          "preview": {
+            "command": "pnpm vitest run tests/usage.test.ts",
+            "workingDir": "/Users/you/Documents/Texas Inference/acme-site"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_a_test2",
+        "decision": "allow_once",
+        "by": "policy",
+        "autoMode": true
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test2",
+        "status": "in_progress",
+        "pid": 51203
+      }
+    },
+    {
+      "delayMs": 1100,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test2",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": " ✓ tests/usage.test.ts (6 tests) 43ms\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_test2",
+        "status": "completed",
+        "result": {
+          "text": " ✓ tests/usage.test.ts (6 tests) 43ms\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n",
+          "exitCode": 0,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "a_note",
+          "tool": "ti-files__note_recovery",
+          "extension": "ti-files",
+          "category": "other",
+          "args": {
+            "summary": "Fixed: usage days now split on UTC midnight, 6 of 6 tests pass"
+          },
+          "sessionId": "sess_api",
+          "parentId": "d_api"
+        }
+      }
+    },
+    {
+      "delayMs": 100,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "a_note",
+        "status": "completed",
+        "result": {
+          "text": "Noted",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "d_api",
+        "status": "completed",
+        "result": {
+          "text": "Added GET /api/usage with daily totals per model. Fixed a UTC day boundary bug on the way, and 6 tests pass.",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_rebuild",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm build --report"
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_m_rebuild",
+          "toolCallId": "m_rebuild",
+          "sessionId": "sess_main",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Auto-approved (auto mode)",
+          "summary": "pnpm build --report",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm build --report"
+          },
+          "preview": {
+            "command": "pnpm build --report",
+            "workingDir": "/Users/you/Documents/Texas Inference/acme-site"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_m_rebuild",
+        "decision": "allow_once",
+        "by": "policy",
+        "autoMode": true
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_rebuild",
+        "status": "in_progress",
+        "pid": 51240
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_rebuild",
+        "status": "in_progress",
+        "liveChunk": {
+          "stream": "stdout",
+          "text": "> acme-site@0.5.0 build\n> astro build --report\n\ndist/_astro/usage.B1x9.js   214.2 kB\nBundle budget: 200 kB. Over by 14.2 kB.\n"
+        }
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_rebuild",
+        "status": "failed",
+        "result": {
+          "text": "dist/_astro/usage.B1x9.js   214.2 kB\nBundle budget: 200 kB. Over by 14.2 kB.\n",
+          "exitCode": 1,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "m_escalate",
+          "tool": "ti-files__escalate",
+          "extension": "ti-files",
+          "category": "other",
+          "args": {
+            "title": "Raise the bundle budget from 200 kB to 240 kB, or drop the chart library for a 6 kB inline SVG chart (recommended)",
+            "failed": "The production bundle is 214 kB, still 14 kB over the 200 kB budget you set for AB-44.",
+            "command": "pnpm build --report",
+            "exitCode": 1,
+            "lines": [
+              "dist/_astro/usage.B1x9.js   214.2 kB",
+              "Bundle budget: 200 kB. Over by 14.2 kB."
+            ],
+            "tried": [
+              "Switched to a lighter chart import (chart.js core instead of chart.js/auto). The bundle went from 231 kB to 214 kB, still over."
+            ],
+            "recommendation": "Drop the chart library and draw the usage chart as a 6 kB inline SVG. The bundle lands near 190 kB with no budget change."
+          },
+          "sessionId": "sess_main"
+        }
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "m_escalate",
+        "status": "completed",
+        "result": {
+          "text": "Shown to the user. Wait for the answer before changing the budget or the chart.",
+          "truncated": false
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "escalation_requested",
+        "chatId": "chat_team",
+        "escalation": {
+          "id": "esc_bundle",
+          "toolCallId": "m_escalate",
+          "agent": {
+            "sessionId": "sess_bundle",
+            "role": "Engineering Bar"
+          },
+          "title": "Raise the bundle budget from 200 kB to 240 kB, or drop the chart library for a 6 kB inline SVG chart (recommended)",
+          "failed": "The production bundle is 214 kB, still 14 kB over the 200 kB budget you set for AB-44.",
+          "evidence": {
+            "command": "pnpm build --report",
+            "workingDir": "/Users/you/Documents/Texas Inference/acme-site",
+            "exitCode": 1,
+            "lines": [
+              "dist/_astro/usage.B1x9.js   214.2 kB",
+              "Bundle budget: 200 kB. Over by 14.2 kB."
+            ]
+          },
+          "tried": [
+            "Switched to a lighter chart import (chart.js core instead of chart.js/auto). The bundle went from 231 kB to 214 kB, still over."
+          ],
+          "recommendation": "Drop the chart library and draw the usage chart as a 6 kB inline SVG. The bundle lands near 190 kB with no budget change.",
+          "options": [
+            {
+              "id": "approve",
+              "label": "Approve recommendation",
+              "kind": "approve"
+            },
+            {
+              "id": "reply",
+              "label": "Reply with another instruction",
+              "kind": "reply"
+            },
+            {
+              "id": "stop",
+              "label": "Stop the task",
+              "kind": "stop"
+            }
+          ]
+        }
+      },
+      "label": "team-escalated"
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "assistant_message",
+        "chatId": "chat_team",
+        "messageId": "a3",
+        "text": "The bundle is still 14 kB over the budget after one fix. The budget is your call, so I asked you on the Executive Desk. The dashboard page and its contrast check keep going meanwhile."
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_team",
+        "used": 68900,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 2000,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "u_del",
+          "tool": "delegate",
+          "extension": "summon",
+          "category": "subagent",
+          "args": {
+            "instructions": "Check the chart colors meet WCAG AA contrast in light and dark themes."
+          },
+          "sessionId": "sess_ui",
+          "parentId": "d_ui"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_u_del",
+          "toolCallId": "u_del",
+          "sessionId": "sess_ui",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: subagent",
+          "summary": "Auto-approved: subagent",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_u_del",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "u_del",
+        "status": "in_progress",
+        "subagentSessionId": "sess_contrast"
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "k_read",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/styles/tokens.css"
+          },
+          "sessionId": "sess_contrast",
+          "parentId": "u_del"
+        }
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "k_read",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/styles/tokens.css"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "k_read2",
+          "tool": "ti-files__read_file",
+          "extension": "ti-files",
+          "category": "read",
+          "args": {
+            "path": "src/components/Chart.astro"
+          },
+          "sessionId": "sess_contrast",
+          "parentId": "u_del"
+        }
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "k_read2",
+        "status": "completed",
+        "result": {
+          "text": "ok",
+          "truncated": false
+        },
+        "locations": [
+          {
+            "path": "src/components/Chart.astro"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 1500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "k_shell",
+          "tool": "shell",
+          "extension": "developer",
+          "category": "command",
+          "args": {
+            "command": "pnpm dlx wcag-contrast-cli src/styles/tokens.css"
+          },
+          "sessionId": "sess_contrast",
+          "parentId": "u_del"
+        }
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_k_shell",
+          "toolCallId": "k_shell",
+          "sessionId": "sess_contrast",
+          "kind": "shell",
+          "risk": "normal",
+          "reason": "Auto-approved (auto mode)",
+          "summary": "pnpm dlx wcag-contrast-cli src/styles/tokens.css",
+          "tool": "shell",
+          "extension": "developer",
+          "args": {
+            "command": "pnpm dlx wcag-contrast-cli src/styles/tokens.css"
+          },
+          "preview": {
+            "command": "pnpm dlx wcag-contrast-cli src/styles/tokens.css",
+            "workingDir": "/Users/you/Documents/Texas Inference/acme-site"
+          },
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "allow_chat",
+              "label": "Allow this exact command for this chat",
+              "kind": "allow_chat"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_k_shell",
+        "decision": "allow_once",
+        "by": "policy",
+        "autoMode": true
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "k_shell",
+        "status": "in_progress",
+        "pid": 51317
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "egress_request",
+        "requestId": "egr_contrast",
+        "host": "registry.npmjs.org",
+        "port": 443,
+        "chatId": "chat_team",
+        "command": "pnpm dlx wcag-contrast-cli src/styles/tokens.css",
+        "group": "npm",
+        "toolCallId": "k_shell"
+      },
+      "label": "team-waiting"
+    },
+    {
+      "delayMs": 2500,
+      "event": {
+        "type": "tool_call",
+        "chatId": "chat_team",
+        "call": {
+          "id": "u_edit2",
+          "tool": "edit",
+          "extension": "developer",
+          "category": "file",
+          "args": {
+            "path": "src/pages/usage.astro",
+            "old_str": "<Chart />",
+            "new_str": "<Chart data={rows} />"
+          },
+          "sessionId": "sess_ui",
+          "parentId": "d_ui"
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_requested",
+        "chatId": "chat_team",
+        "approval": {
+          "id": "auto_u_edit2",
+          "toolCallId": "u_edit2",
+          "sessionId": "sess_ui",
+          "kind": "other",
+          "risk": "normal",
+          "reason": "Auto-approved: inside the project",
+          "summary": "Auto-approved: inside the project",
+          "tool": "write",
+          "extension": "developer",
+          "args": {},
+          "preview": {},
+          "writtenFiles": [],
+          "options": [
+            {
+              "id": "allow_once",
+              "label": "Allow once",
+              "kind": "allow_once"
+            },
+            {
+              "id": "deny",
+              "label": "Deny",
+              "kind": "deny"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "approval_resolved",
+        "chatId": "chat_team",
+        "approvalId": "auto_u_edit2",
+        "decision": "allow_once",
+        "by": "policy"
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool_update",
+        "chatId": "chat_team",
+        "toolCallId": "u_edit2",
+        "status": "in_progress"
+      }
+    },
+    {
+      "delayMs": 0,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_team",
+        "used": 74300,
+        "size": 128000
+      }
+    },
+    {
+      "delayMs": 70000,
+      "event": {
+        "type": "usage",
+        "chatId": "chat_team",
+        "used": 75100,
+        "size": 128000
+      },
+      "label": "end"
+    }
+  ]
+}

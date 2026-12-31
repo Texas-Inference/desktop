@@ -1,0 +1,44 @@
+[package]
+name = "ti-testhost"
+description = "Headless core for integration tests: the real Core, the mock upstream, and a scripted UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ti-testhost"
+path = "src/bin/ti-testhost.rs"
+
+[[bin]]
+name = "ti-mcp-echo"
+path = "src/bin/ti-mcp-echo.rs"
+
+[features]
+# Deliberate fault points (spec 12), forwarded to the core.
+breaks = ["ti-core/breaks"]
+
+[dependencies]
+# `test-upstream` points the pooled transport at the loopback mock. This crate
+# is never part of a release build.
+ti-core = { path = "../ti-core", features = ["test-upstream"] }
+base64 = "0.22"
+bytes = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+dunce = "1"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "process", "fs"] }
+url = "2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+ti-pathguard = { path = "../ti-pathguard" }
+zeroize = "1"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "model-proxy-scrub-prefix-offbyone"
+spec = "UT-05"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/model_proxy.rs"
+fault = "Scrubber trailing-prefix check uses `8..max` instead of `8..=max`, leaking truncated key prefixes."
+test = "model_proxy::tests::scrubber_redacts_exact_truncated_key_prefix"
+command = "cargo test -p ti-core --features breaks --lib -- --exact model_proxy::tests::scrubber_redacts_exact_truncated_key_prefix"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "reports-skip-proxy"
+spec = "UT-06"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/reports.rs"
+fault = "The report request goes straight to the transport, past the model proxy's checks."
+test = "app::reports::tests::the_report_call_goes_through_the_model_proxy"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::reports::tests::the_report_call_goes_through_the_model_proxy"

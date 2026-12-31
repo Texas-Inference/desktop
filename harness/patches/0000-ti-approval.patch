@@ -1,0 +1,494 @@
+Texas Inference patch 0000 (ti-approval): per tool call registry for the core's _meta.ti, bound to tool name and arguments, read by developer call_tool
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0000 ti approval: per tool call registry for the core's
+ _meta.ti, bound to tool name and arguments, read by developer call_tool
+
+---
+ .../platform_extensions/developer/mod.rs      |  94 +++++
+ crates/goose/src/lib.rs                       |   3 +
+ crates/goose/src/ti_approval.rs               | 349 ++++++++++++++++++
+ 3 files changed, 446 insertions(+)
+ create mode 100644 crates/goose/src/ti_approval.rs
+
+diff --git a/crates/goose/src/agents/platform_extensions/developer/mod.rs b/crates/goose/src/agents/platform_extensions/developer/mod.rs
+index 88a18d7..6b8f071 100644
+--- a/crates/goose/src/agents/platform_extensions/developer/mod.rs
++++ b/crates/goose/src/agents/platform_extensions/developer/mod.rs
+@@ -203,6 +203,18 @@ impl PlatformExtension for DeveloperClient {
+         cancel_token: CancellationToken,
+     ) -> Result<CallToolResult, Error> {
+         let working_dir = ctx.working_dir.as_deref();
++        // Texas Inference patch 0000: the core's `_meta.ti` for this exact tool
++        // call, used by patches 0007 (write targets) and 0008 (shell profile).
++        #[allow(unused_variables)]
++        let ti_approval = match ctx.tool_call_request_id.as_deref() {
++            Some(id) => {
++                match crate::ti_approval::take(&ctx.session_id, id, name, arguments.as_ref()) {
++                    Ok(approval) => approval,
++                    Err(message) => return Ok(CallToolResult::error(vec![visible_text(message)])),
++                }
++            }
++            None => None,
++        };
+         match name {
+             "shell" => match Self::parse_args::<ShellParams>(arguments) {
+                 Ok(params) => Ok(self
+@@ -297,6 +309,88 @@ mod tests {
+         );
+     }
+ 
++    async fn ti_write(
++        client: &DeveloperClient,
++        session: &str,
++        call: &str,
++        cwd: &std::path::Path,
++        path: &str,
++    ) -> CallToolResult {
++        let ctx = ToolCallContext::new(
++            session.to_owned(),
++            Some(cwd.to_path_buf()),
++            Some(call.to_owned()),
++        );
++        client
++            .call_tool(
++                &ctx,
++                "write",
++                Some(object!({ "path": path, "content": "approved" })),
++                CancellationToken::new(),
++            )
++            .await
++            .unwrap()
++    }
++
++    #[tokio::test]
++    async fn ti_patch_0000_answer_reaches_call_tool_for_main_and_subagent() {
++        use oi_kit_agent::action_required_manager::ActionRequiredManager;
++        let temp = tempfile::tempdir().unwrap();
++        let cwd = temp.path().canonicalize().unwrap();
++        let client = DeveloperClient::new().unwrap();
++        let manager = ActionRequiredManager::new();
++        let meta = |target: &std::path::Path| {
++            serde_json::json!({ "ti": { "writeTargets": [target] } })
++                .as_object()
++                .cloned()
++        };
++        let args = |path: &str| object!({ "path": path, "content": "approved" });
++
++        let main_target = cwd.join("main-approved.md");
++        crate::ti_approval::record_answer(
++            &manager,
++            "main",
++            "call-1",
++            "write",
++            Some(&args("model.md")),
++            meta(&main_target).as_ref(),
++            true,
++        );
++        let result = ti_write(&client, "main", "call-1", &cwd, "model.md").await;
++        assert_eq!(result.is_error, Some(false), "{}", first_text(&result));
++        assert_eq!(fs::read_to_string(&main_target).unwrap(), "approved");
++        assert!(!cwd.join("model.md").exists());
++
++        let sub_target = cwd.join("sub-approved.md");
++        let forwarded = manager.forward("main", "subagent-1", "sub-call-1");
++        crate::ti_approval::record_answer(
++            &manager,
++            "main",
++            &forwarded,
++            "write",
++            Some(&args("sub-model.md")),
++            meta(&sub_target).as_ref(),
++            true,
++        );
++        let result = ti_write(&client, "subagent-1", "sub-call-1", &cwd, "sub-model.md").await;
++        assert_eq!(result.is_error, Some(false), "{}", first_text(&result));
++        assert_eq!(fs::read_to_string(&sub_target).unwrap(), "approved");
++        assert!(!cwd.join("sub-model.md").exists());
++
++        crate::ti_approval::record_answer(
++            &manager,
++            "main",
++            "call-2",
++            "write",
++            Some(&args("approved-path.md")),
++            meta(&main_target).as_ref(),
++            true,
++        );
++        let result = ti_write(&client, "main", "call-2", &cwd, "swapped-path.md").await;
++        assert_eq!(result.is_error, Some(true));
++        assert!(!cwd.join("swapped-path.md").exists());
++    }
++
+     fn first_text(result: &CallToolResult) -> &str {
+         match &result.content[0] {
+             ContentBlock::Text(text) => &text.text,
+diff --git a/crates/goose/src/lib.rs b/crates/goose/src/lib.rs
+index f2dcaec..267d9a3 100644
+--- a/crates/goose/src/lib.rs
++++ b/crates/goose/src/lib.rs
+@@ -1,5 +1,8 @@
+ #![recursion_limit = "256"]
+ 
++// Texas Inference patch 0000: `_meta.ti` registry.
++pub mod ti_approval;
++
+ #[cfg(all(feature = "rustls-tls", feature = "native-tls"))]
+ compile_error!("Features `rustls-tls` and `native-tls` are mutually exclusive");
+ 
+diff --git a/crates/goose/src/ti_approval.rs b/crates/goose/src/ti_approval.rs
+new file mode 100644
+index 0000000..cb5fc91
+--- /dev/null
++++ b/crates/goose/src/ti_approval.rs
+@@ -0,0 +1,349 @@
++//! Texas Inference patch 0000: the data the desktop core attaches to an Allow
++//! answer in `_meta.ti` of `session/request_permission`, kept per tool call
++//! until the tool that waited on the answer runs. Patch 0005 records answers
++//! here; patches 0007 and 0008 read the entry in developer `call_tool`.
++//!
++//! Keys: `writeTargets` (canonical absolute paths for `write` and `edit`),
++//! `shellProfile` (`readonly` or `approved`) and `egressProxy` (a loopback
++//! proxy URL for `approved`).
++//!
++//! Each entry is bound to the tool name and a hash of the arguments the core
++//! approved, so it can only be used by that exact call. Every answer clears
++//! the entry first, and the turn's entries are cleared at turn end and on
++//! cancel.
++
++use std::collections::HashMap;
++use std::path::PathBuf;
++use std::sync::{LazyLock, Mutex};
++
++use oi_kit_agent::action_required_manager::ActionRequiredManager;
++use serde_json::{Map, Value};
++use sha2::{Digest, Sha256};
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum TiShellProfile {
++    ReadOnly,
++    Approved,
++}
++
++#[derive(Debug, Clone, Default, PartialEq, Eq)]
++pub struct TiApproval {
++    /// `None` when the core sent no targets (a zero-path Ask it approved).
++    pub write_targets: Option<Vec<PathBuf>>,
++    pub shell_profile: Option<TiShellProfile>,
++    /// Only `http://127.0.0.1:<port>` with an optional credential is kept.
++    pub egress_proxy: Option<String>,
++}
++
++#[derive(Debug, Clone)]
++struct Entry {
++    approval: TiApproval,
++    tool: String,
++    arguments_hash: String,
++    root_session_id: String,
++}
++
++static APPROVALS: LazyLock<Mutex<HashMap<(String, String), Entry>>> =
++    LazyLock::new(Default::default);
++
++fn approvals() -> std::sync::MutexGuard<'static, HashMap<(String, String), Entry>> {
++    APPROVALS
++        .lock()
++        .unwrap_or_else(|poisoned| poisoned.into_inner())
++}
++
++/// Reads `_meta.ti` from a permission response. Returns `None` when absent.
++pub fn parse(meta: Option<&Map<String, Value>>) -> Option<TiApproval> {
++    let ti = meta?.get("ti")?.as_object()?;
++    let write_targets = ti.get("writeTargets").map(|targets| {
++        let targets: Vec<PathBuf> = targets
++            .as_array()
++            .map(|items| {
++                items
++                    .iter()
++                    .filter_map(Value::as_str)
++                    .map(PathBuf::from)
++                    .collect()
++            })
++            .unwrap_or_default();
++        // A relative target is never valid: keep an empty list so the write fails.
++        if targets.iter().all(|target| target.is_absolute()) {
++            targets
++        } else {
++            Vec::new()
++        }
++    });
++    let shell_profile = match ti.get("shellProfile").and_then(Value::as_str) {
++        Some("readonly") => Some(TiShellProfile::ReadOnly),
++        Some("approved") => Some(TiShellProfile::Approved),
++        _ => None,
++    };
++    let egress_proxy = ti
++        .get("egressProxy")
++        .and_then(Value::as_str)
++        .filter(|url| is_loopback_proxy(url))
++        .map(str::to_string);
++    Some(TiApproval {
++        write_targets,
++        shell_profile,
++        egress_proxy,
++    })
++}
++
++/// `http`, host exactly `127.0.0.1`, an explicit port, and no path, query, or
++/// fragment. A `user:password` credential is kept, since spec 6.11 sends the
++/// per-command egress credential that way.
++pub fn is_loopback_proxy(text: &str) -> bool {
++    let Ok(url) = url::Url::parse(text) else {
++        return false;
++    };
++    url.scheme() == "http"
++        && url.host_str() == Some("127.0.0.1")
++        && url.port().is_some()
++        && matches!(url.path(), "" | "/")
++        && url.query().is_none()
++        && url.fragment().is_none()
++        && !text.contains(['#', '?'])
++}
++
++fn short_tool_name(name: &str) -> &str {
++    name.rsplit("__").next().unwrap_or(name)
++}
++
++/// SHA-256 of the arguments with object keys sorted, so key order does not
++/// matter.
++pub fn arguments_hash(arguments: Option<&Map<String, Value>>) -> String {
++    let value = Value::Object(arguments.cloned().unwrap_or_default());
++    let mut bytes = Vec::new();
++    fn write(value: &Value, out: &mut Vec<u8>) {
++        match value {
++            Value::Object(map) => {
++                let mut entries: Vec<_> = map.iter().collect();
++                entries.sort_by(|a, b| a.0.cmp(b.0));
++                out.push(b'{');
++                for (key, value) in entries {
++                    out.extend(serde_json::to_vec(key).unwrap_or_default());
++                    out.push(b':');
++                    write(value, out);
++                    out.push(b',');
++                }
++                out.push(b'}');
++            }
++            Value::Array(items) => {
++                out.push(b'[');
++                for item in items {
++                    write(item, out);
++                    out.push(b',');
++                }
++                out.push(b']');
++            }
++            other => out.extend(serde_json::to_vec(other).unwrap_or_default()),
++        }
++    }
++    write(&value, &mut bytes);
++    Sha256::digest(&bytes)
++        .iter()
++        .map(|byte| format!("{byte:02x}"))
++        .collect()
++}
++
++/// Records one permission answer. `session_id` and `request_id` are the ids
++/// Goose sent; a forwarded subagent id is resolved to the subagent's own
++/// session and tool call. The old entry for the call is always cleared, and a
++/// new one is kept only for an Allow answer that carries `_meta.ti`.
++#[allow(clippy::too_many_arguments)]
++pub fn record_answer(
++    action_required: &ActionRequiredManager,
++    session_id: &str,
++    request_id: &str,
++    tool_name: &str,
++    arguments: Option<&Map<String, Value>>,
++    meta: Option<&Map<String, Value>>,
++    allowed: bool,
++) {
++    let (real_session, real_request) = action_required
++        .answered_request(session_id, request_id)
++        .unwrap_or_else(|_| (session_id.to_string(), request_id.to_string()));
++    let key = (real_session, real_request);
++    let mut approvals = approvals();
++    approvals.remove(&key);
++    if !allowed {
++        return;
++    }
++    if let Some(approval) = parse(meta) {
++        approvals.insert(
++            key,
++            Entry {
++                approval,
++                tool: short_tool_name(tool_name).to_string(),
++                arguments_hash: arguments_hash(arguments),
++                root_session_id: session_id.to_string(),
++            },
++        );
++    }
++}
++
++/// Returns and forgets the approval for one tool call. A call whose tool name
++/// or arguments differ from the approved ones is refused.
++pub fn take(
++    session_id: &str,
++    request_id: &str,
++    tool_name: &str,
++    arguments: Option<&Map<String, Value>>,
++) -> Result<Option<TiApproval>, String> {
++    let Some(entry) = approvals().remove(&(session_id.to_string(), request_id.to_string())) else {
++        return Ok(None);
++    };
++    if entry.tool != short_tool_name(tool_name) || entry.arguments_hash != arguments_hash(arguments)
++    {
++        return Err(
++            "The app approved a different tool call than the one that ran, so it was refused."
++                .to_string(),
++        );
++    }
++    Ok(Some(entry.approval))
++}
++
++/// Forgets every entry of a turn: the session's own and its subagents'.
++pub fn clear_root(root_session_id: &str) {
++    approvals().retain(|(session, _), entry| {
++        entry.root_session_id != root_session_id && session != root_session_id
++    });
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    fn args(value: Value) -> Map<String, Value> {
++        value.as_object().cloned().unwrap()
++    }
++
++    #[test]
++    fn ti_patch_0000_parses_binds_and_clears() {
++        let meta = json!({
++            "ti": {
++                "writeTargets": ["/proj/docs/plan.md"],
++                "shellProfile": "approved",
++                "egressProxy": "http://cred:x@127.0.0.1:4242"
++            }
++        });
++        let approval = parse(meta.as_object()).expect("ti meta");
++        assert_eq!(
++            approval.write_targets,
++            Some(vec![PathBuf::from("/proj/docs/plan.md")])
++        );
++        assert_eq!(approval.shell_profile, Some(TiShellProfile::Approved));
++        assert_eq!(
++            approval.egress_proxy.as_deref(),
++            Some("http://cred:x@127.0.0.1:4242")
++        );
++
++        let manager = ActionRequiredManager::new();
++        let call = args(json!({"path": "a.md", "content": "x"}));
++        let reordered = args(json!({"content": "x", "path": "a.md"}));
++        record_answer(
++            &manager,
++            "s-1",
++            "c-1",
++            "write",
++            Some(&call),
++            meta.as_object(),
++            true,
++        );
++        assert_eq!(
++            take("s-1", "c-1", "write", Some(&reordered)),
++            Ok(Some(approval.clone()))
++        );
++        assert_eq!(take("s-1", "c-1", "write", Some(&call)), Ok(None));
++
++        record_answer(
++            &manager,
++            "s-1",
++            "c-2",
++            "write",
++            Some(&call),
++            meta.as_object(),
++            true,
++        );
++        let other = args(json!({"path": "b.md", "content": "x"}));
++        assert!(take("s-1", "c-2", "write", Some(&other)).is_err());
++        record_answer(
++            &manager,
++            "s-1",
++            "c-3",
++            "write",
++            Some(&call),
++            meta.as_object(),
++            true,
++        );
++        assert!(take("s-1", "c-3", "edit", Some(&call)).is_err());
++
++        record_answer(
++            &manager,
++            "s-1",
++            "c-4",
++            "write",
++            Some(&call),
++            meta.as_object(),
++            true,
++        );
++        record_answer(
++            &manager,
++            "s-1",
++            "c-4",
++            "write",
++            Some(&call),
++            meta.as_object(),
++            false,
++        );
++        assert_eq!(
++            take("s-1", "c-4", "write", Some(&call)),
++            Ok(None),
++            "deny clears"
++        );
++
++        record_answer(
++            &manager,
++            "s-1",
++            "c-5",
++            "write",
++            Some(&call),
++            meta.as_object(),
++            true,
++        );
++        clear_root("s-1");
++        assert_eq!(
++            take("s-1", "c-5", "write", Some(&call)),
++            Ok(None),
++            "turn end clears"
++        );
++    }
++
++    #[test]
++    fn ti_patch_0000_egress_proxy_must_be_plain_loopback() {
++        for good in [
++            "http://127.0.0.1:4242",
++            "http://cred:secret@127.0.0.1:4242",
++            "http://127.0.0.1:4242/",
++        ] {
++            assert!(is_loopback_proxy(good), "{good}");
++        }
++        for bad in [
++            "http://evil.example#@127.0.0.1:4242",
++            "http://evil.example?@127.0.0.1:4242",
++            "http://127.0.0.1:4242#@evil.example",
++            "http://127.0.0.1:4242/?x=1",
++            "http://127.0.0.1:4242/path",
++            "http://127.0.0.1",
++            "https://127.0.0.1:4242",
++            "http://127.0.0.2:4242",
++            "http://localhost:4242",
++            "http://127.0.0.1.evil.example:4242",
++            "socks5://127.0.0.1:4242",
++        ] {
++            assert!(!is_loopback_proxy(bad), "{bad}");
++        }
++    }
++}

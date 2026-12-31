@@ -1,0 +1,13 @@
+# App-owned global git config for read-only commands (spec 6.11). The core
+# copies it to <agent root>/git/readonly.gitconfig at every start.
+[core]
+	pager = cat
+	fsmonitor = false
+[safe]
+	bareRepository = explicit
+[pager]
+	log = false
+	diff = false
+	status = false
+[color]
+	ui = false

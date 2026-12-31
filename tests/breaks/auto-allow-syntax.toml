@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "auto-allow-syntax"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/policy/auto.rs"
+fault = "Auto mode lets shell syntax (expansions, chaining, subshells) through."
+test = "policy::tests::audit_probes_ask_and_project_commands_run_in_auto_mode"
+command = "cargo test -p ti-core --features breaks --lib -- --exact policy::tests::audit_probes_ask_and_project_commands_run_in_auto_mode"

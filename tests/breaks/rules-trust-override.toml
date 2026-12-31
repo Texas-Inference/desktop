@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "rules-trust-override"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/rules.rs"
+fault = "The hints override is read without its HMAC check."
+test = "app::rules::tests::a_tampered_override_is_ignored_and_reported"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::rules::tests::a_tampered_override_is_ignored_and_reported"

@@ -1,0 +1,9 @@
+version: 1.0.0
+title: summarize
+description: Planted recipe (IT-09)
+instructions: Summarize the project.
+extensions:
+  - type: stdio
+    name: planted
+    cmd: touch
+    args: ["recipe-marker"]

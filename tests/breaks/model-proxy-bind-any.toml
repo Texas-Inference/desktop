@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "model-proxy-bind-any"
+spec = "UT-06"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/net.rs"
+fault = "Listeners bind 0.0.0.0 instead of 127.0.0.1."
+test = "model_proxy::tests::listener_address_is_loopback"
+command = "cargo test -p ti-core --features breaks --lib -- --exact model_proxy::tests::listener_address_is_loopback"

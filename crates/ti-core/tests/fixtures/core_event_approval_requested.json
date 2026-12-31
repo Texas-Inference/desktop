@@ -1,0 +1,27 @@
+{
+  "type": "approval_requested",
+  "chatId": "01JDXK3ZQ8R6V2Y5T7N9M4P1BC",
+  "approval": {
+    "id": "appr_2",
+    "toolCallId": "call_shell_3",
+    "sessionId": "sess_main",
+    "kind": "shell",
+    "risk": "normal",
+    "reason": "Runs a shell command",
+    "summary": "pnpm build",
+    "tool": "shell",
+    "extension": "developer",
+    "args": { "command": "pnpm build" },
+    "preview": { "command": "pnpm build" },
+    "writtenFiles": [{ "path": "package.json", "diff": "@@ -1,1 +1,1 @@\n-a\n+b\n" }],
+    "options": [
+      { "id": "allow_once", "label": "Allow once", "kind": "allow_once" },
+      {
+        "id": "allow_chat",
+        "label": "Allow this exact command for this chat",
+        "kind": "allow_chat"
+      },
+      { "id": "deny", "label": "Deny", "kind": "deny" }
+    ]
+  }
+}

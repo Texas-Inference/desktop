@@ -1,0 +1,302 @@
+Texas Inference patch 0011 (bootstrap-token): read the model token from fd 3 or TI_BOOTSTRAP_HANDLE into an in-memory secret, exit without it
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0011 bootstrap token: read the model token from fd 3 or
+ TI_BOOTSTRAP_HANDLE into an in-memory secret, exit without it
+
+---
+ crates/goose/src/bin/goose-acp.rs             | 19 +++--
+ crates/goose/src/config/base.rs               | 81 +++++++++++++++++-
+ crates/goose/src/lib.rs                       |  3 +
+ crates/goose/src/ti_bootstrap.rs              | 83 +++++++++++++++++++
+ crates/goose/tests/ti_patch_0011_bootstrap.rs | 24 ++++++
+ 5 files changed, 204 insertions(+), 6 deletions(-)
+ create mode 100644 crates/goose/src/ti_bootstrap.rs
+ create mode 100644 crates/goose/tests/ti_patch_0011_bootstrap.rs
+
+diff --git a/crates/goose/src/bin/goose-acp.rs b/crates/goose/src/bin/goose-acp.rs
+index f4f774b..1f04125 100644
+--- a/crates/goose/src/bin/goose-acp.rs
++++ b/crates/goose/src/bin/goose-acp.rs
+@@ -1,7 +1,8 @@
+ use anyhow::{bail, Result};
+ 
+-#[tokio::main]
+-async fn main() -> Result<()> {
++// Texas Inference patch 0011: `main` is synchronous so the bootstrap pipe on
++// fd 3 is read before the async runtime opens any descriptor of its own.
++fn main() -> Result<()> {
+     let mut builtins = Vec::new();
+     let mut args = std::env::args().skip(1);
+ 
+@@ -30,8 +31,16 @@ async fn main() -> Result<()> {
+         }
+     }
+ 
+-    #[cfg(feature = "online-model-meta")]
+-    goose::model_catalog::initialize();
++    // Texas Inference patch 0011: without a bootstrap line ti-agent exits.
++    goose::ti_bootstrap::install()?;
+ 
+-    goose::acp::server::run(builtins, false).await
++    tokio::runtime::Builder::new_multi_thread()
++        .enable_all()
++        .build()?
++        .block_on(async {
++            #[cfg(feature = "online-model-meta")]
++            goose::model_catalog::initialize();
++
++            goose::acp::server::run(builtins, false).await
++        })
+ }
+diff --git a/crates/goose/src/config/base.rs b/crates/goose/src/config/base.rs
+index 1a498fe..bd91295 100644
+--- a/crates/goose/src/config/base.rs
++++ b/crates/goose/src/config/base.rs
+@@ -955,6 +955,9 @@ impl Config {
+     /// - The value cannot be deserialized into the requested type
+     /// - There is an error accessing the keyring
+     pub fn get_secret<T: for<'de> Deserialize<'de>>(&self, key: &str) -> Result<T, ConfigError> {
++        if let Some(value) = ti_memory_secret(key) {
++            return Ok(serde_json::from_value(Value::String(value))?);
++        }
+         // First check environment variables (convert to uppercase)
+         let env_key = key.to_uppercase();
+         if let Ok(val) = env::var(&env_key) {
+@@ -976,6 +979,9 @@ impl Config {
+         &self,
+         key: &str,
+     ) -> Result<T, ConfigError> {
++        if let Some(value) = ti_memory_secret(key) {
++            return Ok(serde_json::from_value(Value::String(value))?);
++        }
+         if let Ok(val) = env::var(key.to_uppercase()) {
+             return Ok(serde_json::from_value(Self::parse_env_value(&val)?)?);
+         }
+@@ -992,7 +998,8 @@ impl Config {
+         primary: &str,
+         maybe_secret: &[&str],
+     ) -> Result<HashMap<String, String>, ConfigError> {
+-        let use_env = env::var(primary.to_uppercase()).is_ok();
++        let use_env =
++            ti_memory_secret(primary).is_none() && env::var(primary.to_uppercase()).is_ok();
+         let get_value = |key: &str| -> Result<String, ConfigError> {
+             if use_env {
+                 env::var(key.to_uppercase()).map_err(|_| ConfigError::NotFound(key.to_string()))
+@@ -1497,6 +1504,27 @@ pub fn load_init_config_from_workspace() -> Result<Mapping, ConfigError> {
+     parse_yaml_content(&init_content)
+ }
+ 
++/// Texas Inference patch 0011: secrets held only in process memory (the model
++/// token from the bootstrap pipe). They win over the environment and the
++/// secret store and are never written anywhere.
++static TI_MEMORY_SECRETS: std::sync::LazyLock<Mutex<HashMap<String, String>>> =
++    std::sync::LazyLock::new(Default::default);
++
++pub fn ti_register_memory_secret(key: &str, value: String) {
++    TI_MEMORY_SECRETS
++        .lock()
++        .unwrap_or_else(|poisoned| poisoned.into_inner())
++        .insert(key.to_string(), value);
++}
++
++fn ti_memory_secret(key: &str) -> Option<String> {
++    TI_MEMORY_SECRETS
++        .lock()
++        .unwrap_or_else(|poisoned| poisoned.into_inner())
++        .get(key)
++        .cloned()
++}
++
+ impl crate::agents::extension_config::ExtensionConfigResolver for Config {
+     fn get_secret(&self, key: &str) -> anyhow::Result<String> {
+         if let Some(secret) = crate::agents::extension_config::client_secret(key) {
+@@ -1512,6 +1540,57 @@ mod tests {
+     use serial_test::serial;
+     use tempfile::{NamedTempFile, TempDir};
+ 
++    #[cfg(unix)]
++    #[test]
++    fn ti_patch_0011_bootstrap_token_stays_in_memory() {
++        use std::io::Write;
++        use std::os::fd::FromRawFd;
++
++        let mut fds = [0; 2];
++        // SAFETY: `fds` has room for the two descriptors pipe() returns.
++        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
++        {
++            // SAFETY: the write end was just created and is owned here.
++            let mut writer = unsafe { std::fs::File::from_raw_fd(fds[1]) };
++            writer
++                .write_all(b"{\"model_token\": \"tok-0011\"}\n")
++                .unwrap();
++        }
++        assert_eq!(
++            crate::ti_bootstrap::read_token_from_fd(fds[0]).unwrap(),
++            "tok-0011"
++        );
++
++        assert!(crate::ti_bootstrap::read_token(&b""[..]).is_err());
++        assert!(crate::ti_bootstrap::read_token(&b"{\"model_token\": \"\"}\n"[..]).is_err());
++
++        let dir = tempfile::tempdir().unwrap();
++        let config = crate::config::Config::new_with_file_secrets(
++            dir.path().join("config.yaml"),
++            dir.path().join("secrets.yaml"),
++        )
++        .unwrap();
++        crate::config::base::ti_register_memory_secret(
++            "TI_TEST_MEMORY_SECRET_0011",
++            "tok-0011".into(),
++        );
++        let _guard = env_lock::lock_env([("TI_TEST_MEMORY_SECRET_0011", Some("env-must-not-win"))]);
++        assert_eq!(
++            config
++                .get_secret::<String>("TI_TEST_MEMORY_SECRET_0011")
++                .unwrap(),
++            "tok-0011"
++        );
++        let secrets = config
++            .get_secrets("TI_TEST_MEMORY_SECRET_0011", &[])
++            .unwrap();
++        assert_eq!(
++            secrets.get("TI_TEST_MEMORY_SECRET_0011").unwrap(),
++            "tok-0011"
++        );
++        assert!(!dir.path().join("secrets.yaml").exists());
++    }
++
+     #[test]
+     fn resolve_goose_mode_defaults_only_when_missing() {
+         let _guard = env_lock::lock_env([("GOOSE_MODE", None::<&str>)]);
+diff --git a/crates/goose/src/lib.rs b/crates/goose/src/lib.rs
+index 267d9a3..56b6f08 100644
+--- a/crates/goose/src/lib.rs
++++ b/crates/goose/src/lib.rs
+@@ -60,3 +60,6 @@ pub mod tool_inspection;
+ pub mod tool_monitor;
+ pub mod tracing;
+ pub mod utils;
++
++// Texas Inference patch 0011: bootstrap pipe.
++pub mod ti_bootstrap;
+diff --git a/crates/goose/src/ti_bootstrap.rs b/crates/goose/src/ti_bootstrap.rs
+new file mode 100644
+index 0000000..94da666
+--- /dev/null
++++ b/crates/goose/src/ti_bootstrap.rs
+@@ -0,0 +1,83 @@
++//! Texas Inference patch 0011: the model token arrives on an inherited pipe,
++//! never in the environment. The desktop core writes one JSON line
++//! `{"model_token": "<token>"}` to fd 3 (Unix) or to the handle named by
++//! `TI_BOOTSTRAP_HANDLE` (Windows) and closes its end. `ti-agent` reads the
++//! line, closes the descriptor, and keeps the token in memory as the
++//! `OPENAI_API_KEY` secret, which is never written to `secrets.yaml` and never
++//! set in the process environment.
++
++use std::io::Read;
++
++use anyhow::{anyhow, bail, Context, Result};
++
++pub const TOKEN_SECRET_KEY: &str = "OPENAI_API_KEY";
++const MAX_LINE_BYTES: u64 = 64 * 1024;
++
++/// Reads one line (at most 64 KiB) and returns the non-empty model token.
++pub fn read_token(reader: impl Read) -> Result<String> {
++    let mut bytes = Vec::new();
++    reader
++        .take(MAX_LINE_BYTES)
++        .read_to_end(&mut bytes)
++        .context("could not read the bootstrap line")?;
++    let line = bytes
++        .split(|byte| *byte == b'\n')
++        .next()
++        .unwrap_or_default();
++    let line = std::str::from_utf8(line).context("bootstrap line is not UTF-8")?;
++    if line.trim().is_empty() {
++        bail!("no bootstrap line: ti-agent must be started by Texas Inference");
++    }
++    let value: serde_json::Value =
++        serde_json::from_str(line.trim()).context("bootstrap line is not JSON")?;
++    let token = value
++        .get("model_token")
++        .and_then(|token| token.as_str())
++        .filter(|token| !token.is_empty())
++        .ok_or_else(|| anyhow!("bootstrap line has no model_token"))?;
++    Ok(token.to_string())
++}
++
++#[cfg(unix)]
++pub fn read_token_from_fd(fd: std::os::fd::RawFd) -> Result<String> {
++    use std::os::fd::FromRawFd;
++    // SAFETY: F_GETFD only queries whether the descriptor is open.
++    if unsafe { libc::fcntl(fd, libc::F_GETFD) } == -1 {
++        bail!("no bootstrap pipe on fd {fd}: ti-agent must be started by Texas Inference");
++    }
++    // SAFETY: the descriptor is open and inherited for this process only; the
++    // File owns it from here and closes it when dropped.
++    let file = unsafe { std::fs::File::from_raw_fd(fd) };
++    read_token(file)
++}
++
++#[cfg(windows)]
++pub fn read_token_from_env_handle() -> Result<String> {
++    use std::os::windows::io::FromRawHandle;
++    let value = std::env::var("TI_BOOTSTRAP_HANDLE").map_err(|_| {
++        anyhow!("TI_BOOTSTRAP_HANDLE is not set: ti-agent must be started by Texas Inference")
++    })?;
++    std::env::remove_var("TI_BOOTSTRAP_HANDLE");
++    let handle: usize = value
++        .trim()
++        .parse()
++        .context("TI_BOOTSTRAP_HANDLE is not a number")?;
++    if handle == 0 {
++        bail!("TI_BOOTSTRAP_HANDLE is zero");
++    }
++    // SAFETY: the core passed this inheritable pipe handle for this process; the
++    // File owns it from here and closes it when dropped.
++    let file = unsafe { std::fs::File::from_raw_handle(handle as *mut std::ffi::c_void) };
++    read_token(file)
++}
++
++/// Reads the bootstrap line and registers the token as an in-memory secret.
++pub fn install() -> Result<()> {
++    #[cfg(unix)]
++    let token = read_token_from_fd(3)?;
++    #[cfg(windows)]
++    let token = read_token_from_env_handle()?;
++    std::env::remove_var(TOKEN_SECRET_KEY);
++    crate::config::base::ti_register_memory_secret(TOKEN_SECRET_KEY, token);
++    Ok(())
++}
+diff --git a/crates/goose/tests/ti_patch_0011_bootstrap.rs b/crates/goose/tests/ti_patch_0011_bootstrap.rs
+new file mode 100644
+index 0000000..5aa79c2
+--- /dev/null
++++ b/crates/goose/tests/ti_patch_0011_bootstrap.rs
+@@ -0,0 +1,24 @@
++// ti-patch-test 0011
++//! Texas Inference patch 0011: `goose-acp` started without a bootstrap line
++//! exits with an error instead of serving ACP.
++
++#[cfg(unix)]
++#[test]
++fn ti_patch_0011_exits_without_bootstrap_line() {
++    use std::process::{Command, Stdio};
++    let output = Command::new(env!("CARGO_BIN_EXE_goose-acp"))
++        .env_clear()
++        .env("GOOSE_DISABLE_KEYRING", "1")
++        .env(
++            "GOOSE_PATH_ROOT",
++            std::env::temp_dir().join("ti-patch-0011"),
++        )
++        .stdin(Stdio::null())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::piped())
++        .output()
++        .expect("goose-acp starts");
++    let stderr = String::from_utf8_lossy(&output.stderr);
++    assert!(!output.status.success(), "stderr: {stderr}");
++    assert!(stderr.contains("bootstrap"), "stderr: {stderr}");
++}

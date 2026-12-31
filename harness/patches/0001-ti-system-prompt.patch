@@ -1,0 +1,124 @@
+Texas Inference patch 0001 (ti-system-prompt): name the Texas Inference agent in system.md
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0001 ti system prompt: name the Texas Inference agent in
+ system.md
+
+---
+ ...rompt_manager__tests__all_platform_extensions.snap |  4 ++--
+ .../goose__agents__prompt_manager__tests__basic.snap  |  4 ++--
+ ..._agents__prompt_manager__tests__one_extension.snap |  4 ++--
+ ..._agents__prompt_manager__tests__typical_setup.snap |  4 ++--
+ .../agents/state_machine/tests/provider_lifecycle.rs  |  2 +-
+ crates/goose/src/prompt_template.rs                   | 11 +++++++++++
+ crates/goose/src/prompts/system.md                    |  4 ++--
+ 7 files changed, 22 insertions(+), 11 deletions(-)
+
+diff --git a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__all_platform_extensions.snap b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__all_platform_extensions.snap
+index 89a11af..5084109 100644
+--- a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__all_platform_extensions.snap
++++ b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__all_platform_extensions.snap
+@@ -2,8 +2,8 @@
+ source: crates/goose/src/agents/prompt_manager.rs
+ expression: system_prompt
+ ---
+-You are a general-purpose AI agent called goose, created by AAIF (Agentic AI Foundation).
+-goose is being developed as an open-source software project.
++You are the Texas Inference agent, a general-purpose AI agent in the Texas Inference desktop app.
++You work on files and tasks inside the user's project folder on their computer.
+ 
+ # Turn Context
+ 
+diff --git a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__basic.snap b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__basic.snap
+index b9d279e..296f80b 100644
+--- a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__basic.snap
++++ b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__basic.snap
+@@ -3,8 +3,8 @@ source: crates/goose/src/agents/prompt_manager.rs
+ assertion_line: 457
+ expression: system_prompt
+ ---
+-You are a general-purpose AI agent called goose, created by AAIF (Agentic AI Foundation).
+-goose is being developed as an open-source software project.
++You are the Texas Inference agent, a general-purpose AI agent in the Texas Inference desktop app.
++You work on files and tasks inside the user's project folder on their computer.
+ 
+ # Turn Context
+ 
+diff --git a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__one_extension.snap b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__one_extension.snap
+index 4116a45..5d14ec8 100644
+--- a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__one_extension.snap
++++ b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__one_extension.snap
+@@ -3,8 +3,8 @@ source: crates/goose/src/agents/prompt_manager.rs
+ assertion_line: 473
+ expression: system_prompt
+ ---
+-You are a general-purpose AI agent called goose, created by AAIF (Agentic AI Foundation).
+-goose is being developed as an open-source software project.
++You are the Texas Inference agent, a general-purpose AI agent in the Texas Inference desktop app.
++You work on files and tasks inside the user's project folder on their computer.
+ 
+ # Turn Context
+ 
+diff --git a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__typical_setup.snap b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__typical_setup.snap
+index 182404d..8cc6309 100644
+--- a/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__typical_setup.snap
++++ b/crates/goose/src/agents/snapshots/goose__agents__prompt_manager__tests__typical_setup.snap
+@@ -3,8 +3,8 @@ source: crates/goose/src/agents/prompt_manager.rs
+ assertion_line: 494
+ expression: system_prompt
+ ---
+-You are a general-purpose AI agent called goose, created by AAIF (Agentic AI Foundation).
+-goose is being developed as an open-source software project.
++You are the Texas Inference agent, a general-purpose AI agent in the Texas Inference desktop app.
++You work on files and tasks inside the user's project folder on their computer.
+ 
+ # Turn Context
+ 
+diff --git a/crates/goose/src/agents/state_machine/tests/provider_lifecycle.rs b/crates/goose/src/agents/state_machine/tests/provider_lifecycle.rs
+index 482b21f..3e53852 100644
+--- a/crates/goose/src/agents/state_machine/tests/provider_lifecycle.rs
++++ b/crates/goose/src/agents/state_machine/tests/provider_lifecycle.rs
+@@ -349,7 +349,7 @@ async fn provider_lifecycle() -> Result<()> {
+     result.assert_message(-1, Agent, "The standard prompt is active.");
+     let call = api.calls().last().cloned().expect("provider request");
+     assert!(call.uses_model("gpt-4.1"));
+-    assert!(call.system_contains("general-purpose AI agent called goose"));
++    assert!(call.system_contains("Texas Inference agent"));
+ 
+     Ok(())
+ }
+diff --git a/crates/goose/src/prompt_template.rs b/crates/goose/src/prompt_template.rs
+index 063fdc4..fac8139 100644
+--- a/crates/goose/src/prompt_template.rs
++++ b/crates/goose/src/prompt_template.rs
+@@ -250,6 +250,17 @@ mod tests {
+         assert!(!template.is_customized);
+     }
+ 
++    // ti-patch-test 0001
++    #[test]
++    fn ti_patch_0001_system_prompt_names_texas_inference() {
++        let template = get_template("system.md").expect("system.md is registered");
++        let head: Vec<&str> = template.default_content.lines().take(2).collect();
++        let head = head.join("\n");
++        assert!(head.contains("Texas Inference agent"), "head: {head}");
++        assert!(head.contains("Texas Inference desktop app"), "head: {head}");
++        assert!(!template.default_content.contains("called goose"));
++    }
++
+     #[test]
+     fn test_render_template() {
+         let context: HashMap<String, String> = HashMap::new();
+diff --git a/crates/goose/src/prompts/system.md b/crates/goose/src/prompts/system.md
+index 27a8d2f..986f02b 100644
+--- a/crates/goose/src/prompts/system.md
++++ b/crates/goose/src/prompts/system.md
+@@ -1,5 +1,5 @@
+-You are a general-purpose AI agent called goose, created by AAIF (Agentic AI Foundation).
+-goose is being developed as an open-source software project.
++You are the Texas Inference agent, a general-purpose AI agent in the Texas Inference desktop app.
++You work on files and tasks inside the user's project folder on their computer.
+ 
+ {% if moim_system_prompt_block is defined %}
+ {{ moim_system_prompt_block }}

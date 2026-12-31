@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "it-command-grant-never-void"
+spec = "IT-11"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/consent.rs"
+fault = "Exact-command grants are never voided by a later write."
+test = "it11_write_then_execute"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it11_write_then_execute"

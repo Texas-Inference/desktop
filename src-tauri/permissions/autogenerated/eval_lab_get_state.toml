@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-eval-lab-get-state"
+description = "Enables the eval_lab_get_state command without any pre-configured scope."
+commands.allow = ["eval_lab_get_state"]
+
+[[permission]]
+identifier = "deny-eval-lab-get-state"
+description = "Denies the eval_lab_get_state command without any pre-configured scope."
+commands.deny = ["eval_lab_get_state"]

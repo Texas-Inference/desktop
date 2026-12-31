@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "supervisor-leak-on-init-fail"
+spec = "UT-10"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/supervisor.rs"
+fault = "Failed launch() after spawn leaves the model proxy token live and agent_pid set."
+test = "harness::supervisor::tests::failed_initialize_revokes_token_and_clears_agent_pid"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::supervisor::tests::failed_initialize_revokes_token_and_clears_agent_pid"

@@ -1,0 +1,89 @@
+Texas Inference patch 0004 (no-request-log): RequestLog in providers/utils.rs writes nothing
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0004 no request log: RequestLog in providers/utils.rs writes
+ nothing
+
+---
+ crates/goose/src/providers/utils.rs | 48 +++++++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/crates/goose/src/providers/utils.rs b/crates/goose/src/providers/utils.rs
+index 94ab07f..7d3193e 100644
+--- a/crates/goose/src/providers/utils.rs
++++ b/crates/goose/src/providers/utils.rs
+@@ -65,11 +65,29 @@ pub struct RequestLog {
+ 
+ impl RequestLog {
+     pub fn new(logs_to_keep: usize) -> Result<Self> {
++        // Texas Inference patch 0004: request logs are off, so the log folder
++        // is not opened or created here.
++        if TI_REQUEST_LOG_DISABLED {
++            return Ok(Self { logs_to_keep });
++        }
+         LogDir::open()?;
+         Ok(Self { logs_to_keep })
+     }
+ }
+ 
++/// Texas Inference patch 0004: full prompts are never copied to
++/// `llm_request.*.jsonl`.
++const TI_REQUEST_LOG_DISABLED: bool = true;
++
++/// Texas Inference patch 0004: a request log handle that drops every line.
++struct TiNullLogHandle;
++
++impl RequestLogHandle for TiNullLogHandle {
++    fn write(&mut self, _s: &str) -> Result<(), Box<dyn Error + Send + Sync>> {
++        Ok(())
++    }
++}
++
+ fn request_log_name(index: usize) -> String {
+     format!("llm_request.{index}.jsonl")
+ }
+@@ -301,6 +319,9 @@ struct FileLogHandle {
+ 
+ impl RequestLogger for RequestLog {
+     fn start(&self) -> Result<Box<dyn RequestLogHandle>, Box<dyn Error + Send + Sync>> {
++        if TI_REQUEST_LOG_DISABLED {
++            return Ok(Box::new(TiNullLogHandle));
++        }
+         let dir = LogDir::open()?;
+         let temp_name = format!("llm_request.{}.jsonl", Uuid::new_v4());
+         let file = dir.create_new(&temp_name)?;
+@@ -366,6 +387,33 @@ impl Drop for FileLogHandle {
+ mod tests {
+     use super::*;
+ 
++    // ti-patch-test 0004
++    #[test]
++    fn ti_patch_0004_request_log_writes_nothing() {
++        let root = tempfile::tempdir().unwrap();
++        let _guard = env_lock::lock_env([("GOOSE_PATH_ROOT", root.path().to_str())]);
++        let logger = RequestLog::new(LOGS_TO_KEEP).unwrap();
++        {
++            let mut handle = logger.start().unwrap();
++            handle.write("{\"prompt\":\"secret prompt\"}").unwrap();
++        }
++        let logs = Paths::in_state_dir("logs");
++        let written: Vec<_> = std::fs::read_dir(&logs)
++            .map(|entries| {
++                entries
++                    .flatten()
++                    .filter(|entry| {
++                        entry
++                            .file_name()
++                            .to_string_lossy()
++                            .starts_with("llm_request.")
++                    })
++                    .collect()
++            })
++            .unwrap_or_default();
++        assert!(written.is_empty(), "request log files: {written:?}");
++    }
++
+     #[test]
+     fn request_log_owned_by_another_user_is_refused() {
+         let dir = tempfile::tempdir().unwrap();

@@ -1,0 +1,29 @@
+# Pinned Goose source for ti-agent (spec section 8). The build verifies the
+# checked-out commit equals `commit`. Bump only through docs/upkeep.md.
+repo = "https://github.com/aaif-goose/goose"
+commit = "c546eaa1cd02696e4cd628e203df51429e158175"
+crate_version = "1.61.0"
+package = "goose"
+bin = "goose-acp"
+profile = "lean"
+profile_overrides = { panic = "unwind", strip = "none", debug = "line-tables-only", split-debuginfo = "packed" }
+features = ["rustls-tls", "tree-sitter"]
+no_default_features = true
+# The exact patch list, applied in this order. build.sh and build.ps1 fail on a
+# missing or extra file in harness/patches. Patches in never_skip hold shared
+# code other patches build on, so TI_SKIP_PATCH refuses them.
+patches = [
+  "0000-ti-approval.patch",
+  "0001-ti-system-prompt.patch",
+  "0002-remove-builtin-skills.patch",
+  "0003-disable-plugins-and-hooks.patch",
+  "0004-no-request-log.patch",
+  "0005-permission-meta.patch",
+  "0006-summon-lockdown.patch",
+  "0007-rooted-writes.patch",
+  "0008-child-env.patch",
+  "0009-confined-reads.patch",
+  "0010-mcp-replace.patch",
+  "0011-bootstrap-token.patch",
+]
+never_skip = ["0000"]

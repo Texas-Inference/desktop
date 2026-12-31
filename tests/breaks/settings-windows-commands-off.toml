@@ -1,0 +1,12 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "settings-windows-commands-off"
+spec = "IT-28"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/settings.rs"
+fault = "The Windows agent commands setting defaults to off."
+test = "it28_windows_switch"
+needs_agent = true
+platform = "windows"
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it28_windows_switch"

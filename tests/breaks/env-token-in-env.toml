@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "env-token-in-env"
+spec = "UT-10"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/env.rs"
+fault = "The model token is placed in OPENAI_API_KEY."
+test = "harness::env::tests::no_openai_api_key_and_no_token"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::env::tests::no_openai_api_key_and_no_token"

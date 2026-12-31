@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "consent-skip-hmac"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/integrity.rs"
+fault = "The HMAC of app data files is not checked."
+test = "consent::tests::tampered_file_is_ignored"
+command = "cargo test -p ti-core --features breaks --lib -- --exact consent::tests::tampered_file_is_ignored"

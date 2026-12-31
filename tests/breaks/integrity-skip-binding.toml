@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "integrity-skip-binding"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/integrity.rs"
+fault = "The MAC leaves out the file kind, scope, and version, so a copied or rolled-back file keeps its grants."
+test = "store::integrity::tests::cross_file_copy_kind_swap_and_rollback_are_tampered"
+command = "cargo test -p ti-core --features breaks --lib -- --exact store::integrity::tests::cross_file_copy_kind_swap_and_rollback_are_tampered"

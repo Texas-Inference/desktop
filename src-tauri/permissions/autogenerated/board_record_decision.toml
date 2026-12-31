@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-board-record-decision"
+description = "Enables the board_record_decision command without any pre-configured scope."
+commands.allow = ["board_record_decision"]
+
+[[permission]]
+identifier = "deny-board-record-decision"
+description = "Denies the board_record_decision command without any pre-configured scope."
+commands.deny = ["board_record_decision"]

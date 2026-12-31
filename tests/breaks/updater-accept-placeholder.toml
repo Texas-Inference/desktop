@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "updater-accept-placeholder"
+spec = "CI-08"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/updater.rs"
+fault = "The updater accepts the placeholder key file as a key."
+test = "updater::tests::placeholder_empty_and_malformed_keys_are_not_configured"
+command = "cargo test -p ti-core --features breaks --lib -- --exact updater::tests::placeholder_empty_and_malformed_keys_are_not_configured"

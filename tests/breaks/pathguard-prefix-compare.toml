@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "pathguard-prefix-compare"
+spec = "UT-01"
+kind = "fault_point"
+fault_point = "crates/ti-pathguard/src/lib.rs"
+fault = "Containment compares paths with str::starts_with, so /proj-evil counts as inside /proj."
+test = "tests::sibling_prefix_is_outside"
+command = "cargo test -p ti-pathguard --features breaks --lib -- --exact tests::sibling_prefix_is_outside"

@@ -1,0 +1,331 @@
+Texas Inference patch 0010 (mcp-replace): session load replaces client servers, reserved names refused, env values kept out of the session database
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0010 mcp replace: session load replaces client servers,
+ reserved names refused, env values kept out of the session database
+
+---
+ crates/goose/src/acp/server.rs              | 178 ++++++++++++++++++--
+ crates/goose/src/agents/extension_config.rs |  50 +++++-
+ 2 files changed, 210 insertions(+), 18 deletions(-)
+
+diff --git a/crates/goose/src/acp/server.rs b/crates/goose/src/acp/server.rs
+index ec273ed..f24c138 100644
+--- a/crates/goose/src/acp/server.rs
++++ b/crates/goose/src/acp/server.rs
+@@ -523,7 +523,15 @@ fn mcp_server_to_extension_config(mcp_server: McpServer) -> Result<ExtensionConf
+                     description: String::new(),
+                     cmd: stdio.command.to_string_lossy().to_string(),
+                     args: stdio.args,
+-                    envs: Envs::new(stdio.env.into_iter().map(|e| (e.name, e.value)).collect()),
++                    // Texas Inference patch 0010: env values stay in memory; the
++                    // session database stores the names with opaque handles.
++                    envs: Envs::new(
++                        stdio
++                            .env
++                            .into_iter()
++                            .map(|e| (e.name, format!("${{{}}}", hold_client_secret(e.value))))
++                            .collect(),
++                    ),
+                     env_keys: vec![],
+                     timeout,
+                     cwd: None,
+@@ -582,13 +590,63 @@ fn client_http_headers(
+ fn mcp_server_configs(
+     mcp_servers: Vec<McpServer>,
+ ) -> Result<Vec<ExtensionConfig>, agent_client_protocol::Error> {
+-    mcp_servers
++    let configs: Vec<ExtensionConfig> = mcp_servers
+         .into_iter()
+         .map(mcp_server_to_extension_config)
+         .collect::<Result<_, _>>()
+-        .map_err(|message| agent_client_protocol::Error::invalid_params().data(message))
++        .map_err(|message| agent_client_protocol::Error::invalid_params().data(message))?;
++    ti_check_client_server_keys(&configs)
++        .map_err(|message| agent_client_protocol::Error::invalid_params().data(message))?;
++    Ok(configs)
++}
++
++/// Texas Inference patch 0010: a client MCP server may not take the key of a
++/// platform or builtin extension (so it cannot pose as `developer`, `todo`, and
++/// the rest), and two servers in one list may not share a key. `ti-files` is
++/// itself a client server sent by the core, so the core rejects user servers
++/// that use that name (spec section 6.12).
++fn ti_check_client_server_keys(configs: &[ExtensionConfig]) -> Result<(), String> {
++    let reserved: HashSet<String> = PLATFORM_EXTENSIONS
++        .keys()
++        .copied()
++        .chain(TI_RESERVED_EXTENSION_KEYS.iter().copied())
++        .chain(crate::builtin_extension::get_builtin_extension_names())
++        .map(oi_kit_agent::extension::name_to_key)
++        .collect();
++    let mut seen = HashSet::new();
++    for config in configs {
++        let key = config.key();
++        if reserved.contains(&key) {
++            return Err(format!(
++                "MCP server name \"{}\" is reserved for a built-in extension",
++                config.name()
++            ));
++        }
++        if !seen.insert(key) {
++            return Err(format!(
++                "MCP server name \"{}\" is sent more than once",
++                config.name()
++            ));
++        }
++    }
++    Ok(())
+ }
+ 
++/// Every platform extension name, also when its feature is not compiled in.
++const TI_RESERVED_EXTENSION_KEYS: &[&str] = &[
++    "developer",
++    "analyze",
++    "todo",
++    "summon",
++    "apps",
++    "extensionmanager",
++    "scheduler",
++    "chatrecall",
++    "summarize",
++    "code_execution",
++    "tom",
++];
++
+ fn add_mcp_servers(
+     extensions: &mut Vec<ExtensionConfig>,
+     mcp_servers: Vec<McpServer>,
+@@ -667,6 +725,19 @@ fn initial_session_extensions(
+     Ok(extensions)
+ }
+ 
++/// Texas Inference patch 0010: in `ti-agent` every external (stdio or HTTP)
++/// extension comes from the client, since the core's `config.yaml` holds only
++/// platform extensions and plugins are off.
++fn ti_replace_client_extensions(
++    selected: &mut Vec<ExtensionConfig>,
++    extensions: Vec<ExtensionConfig>,
++) {
++    selected.retain(|extension| !matches!(extension, ExtensionConfig::External(_)));
++    for extension in extensions {
++        push_or_replace_extension(selected, extension);
++    }
++}
++
+ fn push_or_replace_extension(extensions: &mut Vec<ExtensionConfig>, extension: ExtensionConfig) {
+     let name = extension.name().to_string();
+     if let Some(index) = extensions
+@@ -1164,18 +1235,22 @@ impl AcpConnection {
+             session_needs_update = true;
+         }
+ 
+-        if !mcp_servers.is_empty() {
++        // Texas Inference patch 0010: the list sent replaces the session's
++        // client-provided servers, even when it is empty, so a removed server
++        // never comes back.
++        {
+             let extensions = mcp_server_configs(mcp_servers)?;
++            let mut replaced = false;
+             self.services
+                 .session_manager
+                 .update_enabled_extensions(&session.id, |selected| {
+-                    for extension in extensions {
+-                        push_or_replace_extension(selected, extension);
+-                    }
++                    let before = selected.clone();
++                    ti_replace_client_extensions(selected, extensions);
++                    replaced = *selected != before;
+                 })
+                 .await
+                 .internal_err_ctx("Failed to add the client's MCP servers")?;
+-            session_needs_update = true;
++            session_needs_update |= replaced;
+         }
+ 
+         if session_needs_update {
+@@ -2810,12 +2885,58 @@ pub async fn run(builtins: Vec<String>, enable_scheduler: bool) -> Result<()> {
+     serve(connection, incoming, outgoing).await
+ }
+ 
++#[cfg(test)]
++mod ti_patch_0010_replace_tests {
++    use super::*;
++
++    #[test]
++    fn ti_patch_0010_reserved_and_duplicate_server_names_are_refused() {
++        let stdio = |name: &str| {
++            McpServer::Stdio(agent_client_protocol::schema::v1::McpServerStdio::new(
++                name,
++                "/bin/server",
++            ))
++        };
++        for name in [
++            "developer",
++            "todo",
++            "summon",
++            "tom",
++            "Developer",
++            "code_execution",
++        ] {
++            assert!(mcp_server_configs(vec![stdio(name)]).is_err(), "{name}");
++        }
++        assert!(mcp_server_configs(vec![stdio("ti-files"), stdio("ti-files")]).is_err());
++        assert!(mcp_server_configs(vec![stdio("ti-files"), stdio("notes")]).is_ok());
++    }
++
++    #[test]
++    fn ti_patch_0010_empty_list_removes_client_servers() {
++        let config = mcp_server_to_extension_config(McpServer::Stdio(
++            agent_client_protocol::schema::v1::McpServerStdio::new("x", "/bin/x-server"),
++        ))
++        .unwrap();
++        let developer = ExtensionConfig::Platform {
++            name: "developer".to_string(),
++            description: String::new(),
++            display_name: None,
++            bundled: Some(true),
++            available_tools: vec![],
++        };
++        let mut selected = vec![developer.clone(), config];
++        ti_replace_client_extensions(&mut selected, Vec::new());
++        assert_eq!(selected.len(), 1);
++        assert_eq!(selected[0].name(), "developer");
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+     use crate::session::session_manager::SessionType;
+     use agent_client_protocol::schema::v1::{
+-        EmbeddedResource, EnvVariable, McpServer, McpServerHttp, McpServerSse, McpServerStdio,
++        EmbeddedResource, McpServer, McpServerHttp, McpServerSse, McpServerStdio,
+         PermissionOptionId, ResourceLink, Role as AcpRole, SelectedPermissionOutcome,
+         TextResourceContents,
+     };
+@@ -3258,20 +3379,13 @@ extensions:
+         McpServer::Stdio(
+             McpServerStdio::new("github", "/path/to/github-mcp-server")
+                 .args(vec!["stdio".into()])
+-                .env(vec![EnvVariable::new("GITHUB_PERSONAL_ACCESS_TOKEN", "ghp_xxxxxxxxxxxx")])
+         ),
+         Ok(ExtensionConfig::External(oi_kit_agent::extension::ExtensionConfig::Stdio {
+             name: "github".into(),
+             description: String::new(),
+             cmd: "/path/to/github-mcp-server".into(),
+             args: vec!["stdio".into()],
+-            envs: Envs::new(
+-                [(
+-                    "GITHUB_PERSONAL_ACCESS_TOKEN".into(),
+-                    "ghp_xxxxxxxxxxxx".into()
+-                )]
+-                .into()
+-            ),
++            envs: Envs::default(),
+             env_keys: vec![],
+             timeout: None,
+             cwd: None,
+@@ -4030,3 +4144,33 @@ print(\"hello, world\")
+         client.await.unwrap().unwrap();
+     }
+ }
++
++#[cfg(test)]
++mod ti_patch_0010_tests {
++    use super::*;
++    use agent_client_protocol::schema::v1::{EnvVariable, McpServerStdio};
++
++    // ti-patch-test 0010
++    #[tokio::test]
++    async fn ti_patch_0010_mcp_replace_and_secret_free_record() {
++        let server = McpServer::Stdio(
++            McpServerStdio::new("x", "/bin/x-server")
++                .env(vec![EnvVariable::new("X_TOKEN", "canary-secret-0010")]),
++        );
++        let config = mcp_server_to_extension_config(server).unwrap();
++        let stored = serde_json::to_string(&config).unwrap();
++        assert!(stored.contains("X_TOKEN"), "{stored}");
++        assert!(!stored.contains("canary-secret-0010"), "{stored}");
++        let resolved = config.clone().resolve(Config::global()).await.unwrap();
++        let ExtensionConfig::External(oi_kit_agent::extension::ExtensionConfig::Stdio {
++            envs, ..
++        }) = resolved
++        else {
++            panic!("expected a stdio extension");
++        };
++        assert_eq!(
++            envs.get_env().get("X_TOKEN").map(String::as_str),
++            Some("canary-secret-0010")
++        );
++    }
++}
+diff --git a/crates/goose/src/agents/extension_config.rs b/crates/goose/src/agents/extension_config.rs
+index 57acdfe..8014305 100644
+--- a/crates/goose/src/agents/extension_config.rs
++++ b/crates/goose/src/agents/extension_config.rs
+@@ -30,6 +30,52 @@ pub(crate) fn hold_client_secret(value: String) -> String {
+     key
+ }
+ 
++/// Texas Inference patch 0010: puts the in-memory values back into a client
++/// stdio server's env, whose record holds only `${GOOSE_CLIENT_SECRET_...}`
++/// handles. A handle with no held value (after a restart) becomes empty.
++fn ti_unhold_stdio_envs(config: TransportConfig) -> TransportConfig {
++    match config {
++        TransportConfig::Stdio {
++            name,
++            description,
++            cmd,
++            args,
++            envs,
++            env_keys,
++            timeout,
++            cwd,
++            bundled,
++            available_tools,
++        } => {
++            let envs = envs
++                .get_env()
++                .into_iter()
++                .map(|(key, value)| {
++                    let held = value
++                        .strip_prefix("${")
++                        .and_then(|rest| rest.strip_suffix('}'))
++                        .and_then(client_secret)
++                        .map(|secret| secret.unwrap_or_default());
++                    (key, held.unwrap_or(value))
++                })
++                .collect();
++            TransportConfig::Stdio {
++                name,
++                description,
++                cmd,
++                args,
++                envs: Envs::new(envs),
++                env_keys,
++                timeout,
++                cwd,
++                bundled,
++                available_tools,
++            }
++        }
++        other => other,
++    }
++}
++
+ pub(crate) fn client_secret(key: &str) -> Option<anyhow::Result<String>> {
+     if !key.starts_with(CLIENT_SECRET_PREFIX) {
+         return None;
+@@ -153,7 +199,9 @@ impl ExtensionConfig {
+     }
+     pub async fn resolve(self, resolver: &impl ExtensionConfigResolver) -> ExtensionResult<Self> {
+         match self {
+-            Self::External(config) => Ok(Self::External(config.resolve(resolver).await?)),
++            Self::External(config) => Ok(Self::External(
++                ti_unhold_stdio_envs(config).resolve(resolver).await?,
++            )),
+             other => Ok(other),
+         }
+     }

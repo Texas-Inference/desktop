@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "reports-send-chat-text"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/reports.rs"
+fault = "Agent-written report text goes to the model raw: unredacted, with paths, uncapped, and from every device."
+test = "app::reports::tests::agent_text_is_redacted_capped_and_marked_untrusted"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::reports::tests::agent_text_is_redacted_capped_and_marked_untrusted"

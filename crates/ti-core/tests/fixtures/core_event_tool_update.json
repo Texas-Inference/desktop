@@ -1,0 +1,9 @@
+{
+  "type": "tool_update",
+  "chatId": "01JDXK3ZQ8R6V2Y5T7N9M4P1BC",
+  "toolCallId": "call_shell_3",
+  "status": "in_progress",
+  "liveChunk": { "stream": "stderr", "text": "warning: unused import\n" },
+  "locations": [{ "path": "src/pages/pricing.md", "line": 12 }],
+  "pid": 41207
+}

@@ -1,0 +1,10 @@
+# Byte strings that must not appear in ti-agent (CI-01). One per line, matched
+# exactly. Blank lines and lines starting with # are ignored.
+# models.dev catalog fetch, compiled only with the online-model-meta feature.
+models.dev/api.json
+# PostHog telemetry, compiled only with the telemetry feature.
+posthog
+# OpenTelemetry export, compiled only with the otel feature.
+opentelemetry
+# The goose-doc-guide skill that fetches the Goose docs site (patch 0002).
+goose-docs.ai/docs

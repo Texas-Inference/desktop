@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "env-pass-parent"
+spec = "UT-10"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/env.rs"
+fault = "Parent environment variables pass through to ti-agent."
+test = "harness::env::tests::parent_secrets_absent"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::env::tests::parent_secrets_absent"

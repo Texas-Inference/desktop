@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "env-no-osv"
+spec = "IT-21"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/env.rs"
+fault = "OSV_ENDPOINT is not set in the agent environment."
+test = "it21_npx_mcp_server"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it21_npx_mcp_server"

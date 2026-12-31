@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-windows-split"
+spec = "UT-13"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "PowerShell-special characters and the pieces of a word are not checked, so `rg foo a,--pre=node` is auto-allowed on Windows."
+test = "shellcheck::tests::powershell_splitting_never_auto_allows"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::powershell_splitting_never_auto_allows"

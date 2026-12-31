@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "consent-always-shell"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/consent.rs"
+fault = "Shell prompts offer an always option."
+test = "consent::tests::no_always_for_shell_sensitive_or_outside"
+command = "cargo test -p ti-core --features breaks --lib -- --exact consent::tests::no_always_for_shell_sensitive_or_outside"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "policy-shell-without-folder"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/policy.rs"
+fault = "A shell call with no workingDir is judged as if it ran in the project."
+test = "policy::tests::shell_without_a_working_folder_asks"
+command = "cargo test -p ti-core --features breaks --lib -- --exact policy::tests::shell_without_a_working_folder_asks"

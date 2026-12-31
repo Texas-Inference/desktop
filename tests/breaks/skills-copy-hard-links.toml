@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "skills-copy-hard-links"
+spec = "IT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/skills.rs"
+fault = "Skill import copies hard-linked files."
+test = "app::skills::tests::hard_linked_files_are_refused"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::skills::tests::hard_linked_files_are_refused"

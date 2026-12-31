@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "sandbox-no-exec-deny"
+spec = "UT-11"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/sandbox.rs"
+fault = "The profile is rendered without the process-exec deny."
+test = "harness::sandbox::tests::profile_has_every_rule"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::sandbox::tests::profile_has_every_rule"

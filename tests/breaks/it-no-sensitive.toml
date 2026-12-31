@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "it-no-sensitive"
+spec = "IT-18"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/policy.rs"
+fault = "The Sensitive zone rules are dropped for writes."
+test = "it18_sensitive_zone"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it18_sensitive_zone"

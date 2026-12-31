@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "policy-skip-reserved"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/policy.rs"
+fault = "User MCP server names skip the reserved-name check."
+test = "policy::tests::reserved_server_names_are_refused"
+command = "cargo test -p ti-core --features breaks --lib -- --exact policy::tests::reserved_server_names_are_refused"

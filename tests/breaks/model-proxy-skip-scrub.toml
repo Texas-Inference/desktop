@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "model-proxy-skip-scrub"
+spec = "UT-06"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/model_proxy.rs"
+fault = "Upstream error bodies pass on without the key scrubbed."
+test = "model_proxy::tests::upstream_error_body_has_the_key_scrubbed"
+command = "cargo test -p ti-core --features breaks --lib -- --exact model_proxy::tests::upstream_error_body_has_the_key_scrubbed"

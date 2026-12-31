@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-probation-list"
+description = "Enables the probation_list command without any pre-configured scope."
+commands.allow = ["probation_list"]
+
+[[permission]]
+identifier = "deny-probation-list"
+description = "Denies the probation_list command without any pre-configured scope."
+commands.deny = ["probation_list"]

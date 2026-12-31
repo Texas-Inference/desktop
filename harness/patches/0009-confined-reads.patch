@@ -1,0 +1,354 @@
+Texas Inference patch 0009 (confined-reads): bundled skills first, project roots only, no symlinks in discovery or hint imports, boundary at the working folder
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0009 confined reads: bundled skills first, project roots
+ only, no symlinks in discovery or hint imports, boundary at the working
+ folder
+
+---
+ crates/goose/src/hints/import_files.rs      |  23 +++++
+ crates/goose/src/hints/load_hints.rs        |  47 ++++++++-
+ crates/goose/src/skills/mod.rs              | 102 ++++++++++++++++++++
+ crates/oi-kit-agent/src/skills/discovery.rs |  28 ++++++
+ 4 files changed, 195 insertions(+), 5 deletions(-)
+
+diff --git a/crates/goose/src/hints/import_files.rs b/crates/goose/src/hints/import_files.rs
+index 9f708a8..bb813d9 100644
+--- a/crates/goose/src/hints/import_files.rs
++++ b/crates/goose/src/hints/import_files.rs
+@@ -251,10 +251,31 @@ fn validate_canonical_parent(
+     validate_canonical_path(canonical_parent, import_boundary, parent).map(|_| ())
+ }
+ 
++/// Texas Inference patch 0009: an import never follows a symlink, in the file
++/// itself or in any folder between it and the import boundary.
++fn ti_refuse_symlinks(path: &Path, import_boundary: &ImportBoundary) -> Result<(), std::io::Error> {
++    for ancestor in path.ancestors() {
++        if ancestor
++            .canonicalize()
++            .is_ok_and(|canonical| canonical == import_boundary.canonical)
++        {
++            break;
++        }
++        if std::fs::symlink_metadata(ancestor).is_ok_and(|meta| meta.file_type().is_symlink()) {
++            return Err(std::io::Error::new(
++                std::io::ErrorKind::PermissionDenied,
++                format!("Symlinked import not allowed: '{}'", path.display()),
++            ));
++        }
++    }
++    Ok(())
++}
++
+ fn sanitize_existing_path(
+     path: &Path,
+     import_boundary: &ImportBoundary,
+ ) -> Result<PathBuf, std::io::Error> {
++    ti_refuse_symlinks(path, import_boundary)?;
+     validate_canonical_parent(path, import_boundary)?;
+     let canonical = path.canonicalize()?;
+     validate_canonical_path(canonical, import_boundary, path)
+@@ -278,6 +299,7 @@ fn sanitize_reference_path(
+         ));
+     }
+     let resolved = including_file_path.join(reference);
++    ti_refuse_symlinks(&resolved, import_boundary)?;
+     match validate_canonical_parent(&resolved, import_boundary) {
+         Ok(()) => {}
+         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(resolved),
+@@ -914,6 +936,7 @@ mod tests {
+ 
+         #[cfg(unix)]
+         #[test]
++        #[ignore = "Texas Inference patch 0009 stops hint imports at the working folder and refuses symlinked imports"]
+         fn test_symlinked_hint_resolves_references_from_symlink_directory() {
+             use std::os::unix::fs::symlink;
+ 
+diff --git a/crates/goose/src/hints/load_hints.rs b/crates/goose/src/hints/load_hints.rs
+index a60ec63..57a2f16 100644
+--- a/crates/goose/src/hints/load_hints.rs
++++ b/crates/goose/src/hints/load_hints.rs
+@@ -125,8 +125,9 @@ fn load_hints_from_directory(
+         return None;
+     }
+ 
+-    let git_root = find_git_root(working_dir);
+-    let import_boundary = git_root.unwrap_or(working_dir);
++    // Texas Inference patch 0009: imports stop at the session working folder,
++    // never at a git root above it.
++    let import_boundary = working_dir;
+     let gitignore = Gitignore::empty();
+ 
+     let mut directories: Vec<PathBuf> = directory
+@@ -267,10 +268,11 @@ pub fn load_hint_files(
+             }
+         }
+     }
+-    let git_root = find_git_root(cwd);
+-    let local_directories = get_local_directories(git_root, cwd);
++    // Texas Inference patch 0009: the ancestor walk and the import boundary
++    // stop at the session working folder, never at the git root.
++    let local_directories = get_local_directories(None, cwd);
+ 
+-    let import_boundary = git_root.unwrap_or(cwd);
++    let import_boundary = cwd;
+ 
+     for directory in &local_directories {
+         for hints_filename in hints_filenames {
+@@ -323,6 +325,36 @@ mod tests {
+         builder.build().expect("failed to build gitignore")
+     }
+ 
++    // ti-patch-test 0009
++    #[cfg(unix)]
++    #[test]
++    fn ti_patch_0009_hint_imports_stay_in_the_working_folder() {
++        let root = TempDir::new().unwrap();
++        let root = root.path().canonicalize().unwrap();
++        fs::create_dir(root.join(".git")).unwrap();
++        fs::write(root.join("canary.txt"), "CANARY-OUTSIDE").unwrap();
++        fs::write(root.join("AGENTS.md"), "PARENT-HINT").unwrap();
++        let project = root.join("project");
++        fs::create_dir(&project).unwrap();
++        fs::write(project.join("real.md"), "REAL-INSIDE").unwrap();
++        std::os::unix::fs::symlink(project.join("real.md"), project.join("link.md")).unwrap();
++        fs::write(
++            project.join("AGENTS.md"),
++            "OWN-HINT @../canary.txt @link.md",
++        )
++        .unwrap();
++
++        let hints = load_hint_files(
++            &project,
++            &["AGENTS.md".to_string()],
++            &create_dummy_gitignore(),
++        );
++        assert!(hints.contains("OWN-HINT"), "{hints}");
++        assert!(!hints.contains("CANARY-OUTSIDE"), "{hints}");
++        assert!(!hints.contains("PARENT-HINT"), "{hints}");
++        assert!(!hints.contains("REAL-INSIDE"), "{hints}");
++    }
++
+     #[test]
+     fn test_goosehints_when_present() {
+         let dir = TempDir::new().unwrap();
+@@ -475,6 +507,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0009 stops hint imports at the working folder and refuses symlinked imports"]
+     fn test_nested_goosehints_with_git_root() {
+         let temp_dir = TempDir::new().unwrap();
+         let project_root = temp_dir.path();
+@@ -542,6 +575,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0009 stops hint imports at the working folder and refuses symlinked imports"]
+     fn test_nested_goosehints_mixed_filenames() {
+         let temp_dir = TempDir::new().unwrap();
+         let project_root = temp_dir.path();
+@@ -607,6 +641,7 @@ Additional instructions here."#;
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0009 stops hint imports at the working folder and refuses symlinked imports"]
+     fn test_hints_with_git_import_boundary() {
+         let temp_dir = TempDir::new().unwrap();
+         let project_root = temp_dir.path();
+@@ -726,6 +761,7 @@ End of hints"#;
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0009 stops hint imports at the working folder and refuses symlinked imports"]
+     fn test_import_boundary_respects_nested_setting() {
+         let temp_dir = TempDir::new().unwrap();
+         let project_root = temp_dir.path();
+@@ -980,6 +1016,7 @@ mod gitignore_tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0009 stops hint imports at the working folder and refuses symlinked imports"]
+     fn test_build_gitignore_loads_from_git_root_in_subdirectory() {
+         let dir = TempDir::new().unwrap();
+         let project_root = dir.path();
+diff --git a/crates/goose/src/skills/mod.rs b/crates/goose/src/skills/mod.rs
+index 5d87f13..d3bc357 100644
+--- a/crates/goose/src/skills/mod.rs
++++ b/crates/goose/src/skills/mod.rs
+@@ -321,7 +321,44 @@ struct SkillDirectory {
+     preserve_path: bool,
+ }
+ 
++/// Texas Inference patch 0009: skills come only from the project's
++/// `.agents/skills`, `.goose/skills`, and `.claude/skills`, and from the
++/// bundled skill folder `<config dir>/skills`. Home and plugin roots are off.
++const TI_CONFINED_SKILL_ROOTS: bool = true;
++
++fn ti_skill_dirs(working_dir: Option<&Path>) -> Vec<SkillDirectory> {
++    // The bundled folder comes first, so a project skill can never replace a
++    // bundled skill of the same name (the earlier root wins).
++    let mut dirs = vec![SkillDirectory {
++        path: Paths::config_dir().join("skills"),
++        is_global: true,
++        writable: true,
++        preserve_path: false,
++    }];
++    dirs.extend(
++        working_dir
++            .into_iter()
++            .flat_map(|wd| {
++                [
++                    wd.join(".agents").join("skills"),
++                    wd.join(".goose").join("skills"),
++                    wd.join(".claude").join("skills"),
++                ]
++            })
++            .map(|path| SkillDirectory {
++                path,
++                is_global: false,
++                writable: true,
++                preserve_path: false,
++            }),
++    );
++    dirs
++}
++
+ fn all_skill_dirs_with_config(working_dir: Option<&Path>, config: &Config) -> Vec<SkillDirectory> {
++    if TI_CONFINED_SKILL_ROOTS {
++        return ti_skill_dirs(working_dir);
++    }
+     let mut dirs = Vec::new();
+     let plugin_dirs = enabled_plugin_skill_dirs_with_config(working_dir, config);
+ 
+@@ -1015,4 +1052,69 @@ mod tests {
+         crate::sources::delete_source(SourceType::Skill, &skill.path).unwrap();
+         assert!(!skill_dir.exists());
+     }
++
++    // ti-patch-test 0009
++    #[cfg(unix)]
++    #[test]
++    fn ti_patch_0009_skill_discovery_is_confined() {
++        let root = tempfile::tempdir().unwrap();
++        let root = root.path().canonicalize().unwrap();
++        let home = root.join("home");
++        let agent_root = root.join("agent");
++        let project = root.join("project");
++        let outside = root.join("outside");
++        write_test_skill(
++            &home.join(".claude/skills/home-skill"),
++            "home-skill",
++            "home",
++        );
++        write_test_skill(
++            &agent_root.join("config/skills/bundled"),
++            "bundled",
++            "bundled",
++        );
++        write_test_skill(&outside.join("linked-skill"), "linked-skill", "outside");
++        std::fs::write(outside.join("canary.md"), "CANARY").unwrap();
++        let style = project.join(".claude/skills/style");
++        write_test_skill(&style, "style", "style");
++        std::os::unix::fs::symlink(outside.join("canary.md"), style.join("ref.md")).unwrap();
++        std::os::unix::fs::symlink(
++            outside.join("linked-skill"),
++            project.join(".claude/skills/linked-skill"),
++        )
++        .unwrap();
++
++        let _guard = env_lock::lock_env([
++            ("HOME", home.to_str()),
++            ("GOOSE_PATH_ROOT", agent_root.to_str()),
++        ]);
++        let found = discover_skills(Some(&project));
++        let names: Vec<&str> = found.iter().map(|skill| skill.name.as_str()).collect();
++        assert!(names.contains(&"style"), "{names:?}");
++        assert!(names.contains(&"bundled"), "{names:?}");
++        assert!(!names.contains(&"home-skill"), "{names:?}");
++        assert!(!names.contains(&"linked-skill"), "{names:?}");
++        let style = found.iter().find(|skill| skill.name == "style").unwrap();
++        assert!(
++            !style
++                .supporting_files
++                .iter()
++                .any(|file| file.ends_with("ref.md")),
++            "{:?}",
++            style.supporting_files
++        );
++
++        write_test_skill(
++            &project.join(".agents/skills/bundled"),
++            "bundled",
++            "project copy",
++        );
++        let found = discover_skills(Some(&project));
++        let bundled = found.iter().find(|skill| skill.name == "bundled").unwrap();
++        assert!(
++            bundled.global,
++            "the bundled skill wins over the project copy"
++        );
++        assert_eq!(bundled.content, "bundled");
++    }
+ }
+diff --git a/crates/oi-kit-agent/src/skills/discovery.rs b/crates/oi-kit-agent/src/skills/discovery.rs
+index b6de1f5..8a1b9f2 100644
+--- a/crates/oi-kit-agent/src/skills/discovery.rs
++++ b/crates/oi-kit-agent/src/skills/discovery.rs
+@@ -95,6 +95,9 @@ fn parse_skill_content(
+     })
+ }
+ 
++/// Texas Inference patch 0009: discovery does not follow symlinks.
++const TI_NO_SYMLINKS: bool = true;
++
+ fn should_skip_dir(path: &Path) -> bool {
+     matches!(
+         path.file_name().and_then(|name| name.to_str()),
+@@ -127,6 +130,14 @@ fn walk_files_recursively<F, G>(
+ 
+     for entry in entries.flatten() {
+         let path = entry.path();
++        // Texas Inference patch 0009: never follow a file or folder symlink.
++        if TI_NO_SYMLINKS
++            && entry
++                .file_type()
++                .map_or(true, |file_type| file_type.is_symlink())
++        {
++            continue;
++        }
+         if path.is_dir() {
+             if should_descend(&path) {
+                 walk_files_recursively(&path, visited_dirs, should_descend, visit_file);
+@@ -144,6 +155,15 @@ fn scan_skills_from_dir(
+     preserve_path: bool,
+     seen: &mut HashSet<String>,
+ ) -> Vec<SourceEntry> {
++    // Texas Inference patch 0009: a skill root that is itself a symlink, or
++    // sits in a symlinked folder, is not searched.
++    if TI_NO_SYMLINKS
++        && [Some(dir), dir.parent()].into_iter().flatten().any(|path| {
++            std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
++        })
++    {
++        return Vec::new();
++    }
+     let mut skill_files = Vec::new();
+     let mut visited_dirs = HashSet::new();
+ 
+@@ -206,6 +226,14 @@ fn scan_skills_from_dir(
+ 
+                 seen.insert(source.name.clone());
+                 sources.push(source);
++            } else {
++                // Texas Inference patch 0009: an earlier root (the bundled
++                // folder) already has this name.
++                warn!(
++                    "Skill '{}' at '{}' is shadowed by a skill of the same name in an earlier root",
++                    source.name,
++                    skill_file.display()
++                );
+             }
+         }
+     }

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "consent-never-void"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/consent.rs"
+fault = "Exact-command grants ignore the chat's write counter."
+test = "consent::tests::command_grant_void_after_write"
+command = "cargo test -p ti-core --features breaks --lib -- --exact consent::tests::command_grant_void_after_write"

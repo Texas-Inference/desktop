@@ -1,0 +1,467 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. The theme follows the OS through prefers-color-scheme.
+ * Warm paper neutrals, one burnt orange accent, amber reserved for anything
+ * waiting on the user. System font for text, the OS monospace for code.
+ * No network fonts or images (the CSP blocks them).
+ */
+:root {
+  color-scheme: light dark;
+
+  --canvas: #fbfaf7;
+  --surface: #ffffff;
+  --sunken: #f3f1ec;
+  --raised: #ebe8e1;
+  --line: #e6e2d9;
+  --line-strong: #d3cdc1;
+  --ink: #1c1a17;
+  --ink-2: #57524a;
+  --ink-3: #8b857b;
+  --accent: #b85000;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbeee2;
+  --amber: #9a6512;
+  --amber-line: #e8b65a;
+  --amber-soft: #fdf5e4;
+  --ok: #2d7a4c;
+  --ok-soft: #e6f3ea;
+  --bad: #b3352c;
+  --bad-soft: #fbeceb;
+  /* Red-orange for escalations: a decision only the user can make. */
+  --decide: #c4401f;
+  --decide-line: #e9967c;
+  --decide-soft: #fdefe9;
+  --term: #1b1916;
+  --term-ink: #e9e5dd;
+  --term-dim: #8f897e;
+  --add-bg: #e7f4ea;
+  --add-ink: #1d6a3a;
+  --del-bg: #fbeaea;
+  --del-ink: #9c2c25;
+  --shadow: 0 1px 2px rgb(40 30 10 / 6%), 0 4px 16px rgb(40 30 10 / 6%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #181715;
+    --surface: #201e1b;
+    --sunken: #131210;
+    --raised: #2a2824;
+    --line: #2d2a26;
+    --line-strong: #3d3933;
+    --ink: #ece8e1;
+    --ink-2: #aea79c;
+    --ink-3: #7c766c;
+    --accent: #f0883a;
+    --accent-ink: #1a1007;
+    --accent-soft: #3a2515;
+    --amber: #e8b04e;
+    --amber-line: #8a6420;
+    --amber-soft: #2e2512;
+    --ok: #65c48b;
+    --ok-soft: #17291e;
+    --bad: #f0776d;
+    --bad-soft: #351816;
+    --decide: #ff8a66;
+    --decide-line: #93402a;
+    --decide-soft: #3a1c13;
+    --term: #0f0e0d;
+    --term-ink: #e6e1d8;
+    --term-dim: #7f796f;
+    --add-bg: #152c1d;
+    --add-ink: #82d6a0;
+    --del-bg: #361716;
+    --del-ink: #f39b93;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 35%);
+  }
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-amber: var(--amber);
+  --color-amber-line: var(--amber-line);
+  --color-amber-soft: var(--amber-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-decide: var(--decide);
+  --color-decide-line: var(--decide-line);
+  --color-decide-soft: var(--decide-soft);
+  --color-term: var(--term);
+  --color-term-ink: var(--term-ink);
+  --color-term-dim: var(--term-dim);
+  --color-add-bg: var(--add-bg);
+  --color-add-ink: var(--add-ink);
+  --color-del-bg: var(--del-bg);
+  --color-del-ink: var(--del-ink);
+  --shadow-card: var(--shadow);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* In the base layer, so a utility such as outline-none on a field wins. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Small caps label used for section headings across the chrome. */
+.label-caps {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* Thin scrollbars that match the theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@keyframes ti-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-rise {
+  animation: ti-rise 220ms ease-out both;
+}
+
+@keyframes ti-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.stream-caret::after,
+.streaming .prose-ti > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  border-radius: 1px;
+  animation: ti-caret 1s steps(1) infinite;
+}
+
+/* The approval card's 700 ms input lock, shown as a filling bar. */
+@keyframes ti-arm {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.arming-bar {
+  transform-origin: left;
+  animation: ti-arm 700ms linear both;
+}
+
+@keyframes ti-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber-line) 60%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-line) 0%, transparent);
+  }
+}
+
+.amber-dot {
+  animation: ti-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .stream-caret::after,
+  .streaming .prose-ti > :last-child::after,
+  .amber-dot {
+    animation: none;
+  }
+}
+
+/* Rendered markdown (assistant messages and file previews). */
+.prose-ti {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.prose-ti > :first-child {
+  margin-top: 0;
+}
+.prose-ti > :last-child {
+  margin-bottom: 0;
+}
+.prose-ti p,
+.prose-ti ul,
+.prose-ti ol,
+.prose-ti table,
+.prose-ti pre,
+.prose-ti blockquote {
+  margin: 0.6em 0;
+}
+.prose-ti h1,
+.prose-ti h2,
+.prose-ti h3,
+.prose-ti h4 {
+  margin: 1.1em 0 0.4em;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.prose-ti h1 {
+  font-size: 1.35em;
+}
+.prose-ti h2 {
+  font-size: 1.18em;
+}
+.prose-ti h3 {
+  font-size: 1.04em;
+}
+.prose-ti ul {
+  list-style: disc;
+  padding-left: 1.3em;
+}
+.prose-ti ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.prose-ti li {
+  margin: 0.2em 0;
+}
+.prose-ti li::marker {
+  color: var(--ink-3);
+}
+.prose-ti code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--raised);
+}
+.prose-ti pre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+}
+.prose-ti pre code {
+  padding: 0;
+  background: none;
+}
+.prose-ti table {
+  border-collapse: collapse;
+  font-size: 0.93em;
+}
+.prose-ti th,
+.prose-ti td {
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  text-align: left;
+}
+.prose-ti th {
+  background: var(--sunken);
+  font-weight: 600;
+}
+.prose-ti blockquote {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 0.8em;
+  color: var(--ink-2);
+}
+.prose-ti a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.prose-ti strong {
+  font-weight: 650;
+}
+.prose-ti hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1em 0;
+}
+
+/* The Agents tab scrolls the chat to an agent's group and flashes it. */
+@keyframes ti-flash {
+  from {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+.agent-flash {
+  animation: ti-flash 1.4s ease-out;
+  border-radius: 8px;
+}
+
+/* Workflow graph (spec 10.6). React Flow's base styles, themed with the app tokens. */
+.ti-graph .react-flow {
+  --xy-background-color: var(--canvas);
+}
+
+.ti-graph .react-flow__pane {
+  cursor: grab;
+}
+
+.ti-graph .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+.ti-graph .react-flow__node {
+  cursor: pointer;
+}
+
+.ti-graph .react-flow__node.selected > div {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.ti-graph .edge-seq .react-flow__edge-path {
+  stroke: var(--line-strong);
+  stroke-width: 1.4;
+}
+
+.ti-graph .edge-spawn .react-flow__edge-path {
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+
+.ti-graph .edge-return .react-flow__edge-path {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+
+.ti-graph .edge-return-failed .react-flow__edge-path {
+  stroke: var(--bad);
+  stroke-width: 1.8;
+}
+
+.ti-graph .react-flow__edge.animated.edge-spawn .react-flow__edge-path {
+  animation: ti-dash 0.9s linear infinite;
+}
+
+@keyframes ti-dash {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.ti-graph .react-flow__arrowhead polyline {
+  stroke: var(--line-strong);
+  fill: var(--line-strong);
+}
+
+.ti-graph .react-flow__controls {
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ti-graph .react-flow__controls-button {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  width: 26px;
+  height: 26px;
+}
+
+.ti-graph .react-flow__controls-button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.ti-graph .react-flow__controls-button svg {
+  fill: currentColor;
+  max-width: 11px;
+  max-height: 11px;
+}
+
+/* The waiting node pulses gently in amber. Amber stays reserved for "waiting for you". */
+@keyframes ti-amber-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber-line) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--amber-line) 0%, transparent);
+  }
+}
+
+.amber-ring {
+  animation: ti-amber-ring 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amber-ring,
+  .ti-graph .edge-return .react-flow__edge-path {
+    stroke: var(--ink-3);
+    stroke-width: 1.5;
+  }
+
+  .ti-graph .edge-return-failed .react-flow__edge-path {
+    stroke: var(--bad);
+    stroke-width: 1.8;
+  }
+
+  .ti-graph .react-flow__edge.animated.edge-spawn .react-flow__edge-path {
+    animation: none;
+  }
+}

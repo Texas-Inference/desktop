@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-answer-egress"
+description = "Enables the answer_egress command without any pre-configured scope."
+commands.allow = ["answer_egress"]
+
+[[permission]]
+identifier = "deny-answer-egress"
+description = "Denies the answer_egress command without any pre-configured scope."
+commands.deny = ["answer_egress"]

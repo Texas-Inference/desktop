@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "egress-skip-idna"
+spec = "UT-07"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/egress/host.rs"
+fault = "Hosts skip IDNA, so a look-alike is shown in Unicode only."
+test = "egress::proxy::tests::idna_lookalike_is_shown_in_ascii"
+command = "cargo test -p ti-core --features breaks --lib -- --exact egress::proxy::tests::idna_lookalike_is_shown_in_ascii"

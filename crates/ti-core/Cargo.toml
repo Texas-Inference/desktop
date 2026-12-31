@@ -1,0 +1,66 @@
+[package]
+name = "ti-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+# Deliberate fault points for the `breaks` job (spec 12). Never in release
+# builds: `breaks.rs` refuses to compile it without debug assertions, and
+# CI-04 checks the shipped binary for `TI_BREAK` and `ti_break`.
+breaks = ["ti-pathguard/breaks"]
+# Adds `TI_TEST_UPSTREAM=<url>` (spec 6.3). Never enabled in release builds.
+test-upstream = []
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+base64 = "0.22"
+bytes = "1"
+dunce = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+getrandom = "0.3"
+hmac = "0.12"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "service"] }
+idna = "1"
+agent-client-protocol = "=2.2.0"
+keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
+secrecy = "0.10"
+semver = "1"
+serde.workspace = true
+serde_json.workspace = true
+shell-words = "1"
+sha2 = "0.10"
+socket2 = { version = "0.6", features = ["all"] }
+subtle = "2"
+thiserror = "2"
+ti-pathguard = { path = "../ti-pathguard" }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "process", "fs"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+tracing = "0.1"
+ts-rs.workspace = true
+url = "2"
+zeroize = "1"
+notify = "9.0.0"
+notify-debouncer-full = "0.8.0"
+ignore = "0.4.35"
+portable-pty = "0.9.0"
+trash = "5.4.0"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_ErrorReporting", "Win32_System_Diagnostics_ToolHelp"] }
+
+[dev-dependencies]
+hyper = { version = "1", features = ["client", "http1", "server"] }
+tempfile.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "test-util"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }

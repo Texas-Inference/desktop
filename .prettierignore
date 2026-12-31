@@ -1,0 +1,11 @@
+target/
+node_modules/
+ui/dist/
+src-tauri/gen/
+pnpm-lock.yaml
+ui/src/core/types.gen.ts
+docs/
+*.md
+harness/about.hbs
+harness/work/
+harness/out/

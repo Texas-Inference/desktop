@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-egress-grants"
+description = "Enables the egress_grants command without any pre-configured scope."
+commands.allow = ["egress_grants"]
+
+[[permission]]
+identifier = "deny-egress-grants"
+description = "Denies the egress_grants command without any pre-configured scope."
+commands.deny = ["egress_grants"]

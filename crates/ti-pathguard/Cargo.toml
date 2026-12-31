@@ -1,0 +1,29 @@
+[package]
+name = "ti-pathguard"
+description = "Path containment, zones, and no-follow rooted writes (spec 6.7)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+# Deliberate fault points for the `breaks` job (spec 12). Never in release
+# builds: `breaks.rs` refuses to compile it without debug assertions.
+breaks = []
+
+[dependencies]
+caseless = "0.2"
+dunce = "1"
+pulldown-cmark = { version = "0.13", default-features = false }
+unicode-normalization = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_IO", "Win32_Globalization"] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "escalation-from-project"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/mod.rs"
+fault = "answer_escalation trusts escalation lines in the project's files."
+test = "app::tests::project_files_cannot_open_escalations_or_claim_this_device"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::tests::project_files_cannot_open_escalations_or_claim_this_device"

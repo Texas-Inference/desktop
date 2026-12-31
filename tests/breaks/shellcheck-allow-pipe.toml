@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-allow-pipe"
+spec = "UT-13"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "'|' is allowed in a read-only command."
+test = "shellcheck::tests::metacharacters_are_refused"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::metacharacters_are_refused"

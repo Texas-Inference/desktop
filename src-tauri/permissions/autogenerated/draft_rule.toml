@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-draft-rule"
+description = "Enables the draft_rule command without any pre-configured scope."
+commands.allow = ["draft_rule"]
+
+[[permission]]
+identifier = "deny-draft-rule"
+description = "Denies the draft_rule command without any pre-configured scope."
+commands.deny = ["draft_rule"]

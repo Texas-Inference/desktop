@@ -1,0 +1,69 @@
+{
+  "description": "CI-07: tool names and argument keys the mock receives for the main agent and the subagent (built-in tools only; user MCP tools are left out). Regenerate only with a reviewed Goose bump.",
+  "main": {
+    "analyze": ["focus", "follow_depth", "force", "max_depth", "path"],
+    "delegate": [
+      "context",
+      "extensions",
+      "instructions",
+      "max_turns",
+      "model",
+      "parameters",
+      "provider",
+      "resume",
+      "source",
+      "temperature",
+      "working_dir"
+    ],
+    "edit": ["after", "before", "path"],
+    "load": ["source"],
+    "load_skill": ["args", "name"],
+    "read_image": ["crop", "source"],
+    "shell": ["command", "timeout_secs"],
+    "ti-files__escalate": [
+      "command",
+      "exitCode",
+      "failed",
+      "lines",
+      "recommendation",
+      "test",
+      "title",
+      "tried"
+    ],
+    "ti-files__list_files": ["depth", "path"],
+    "ti-files__make_dir": ["path"],
+    "ti-files__note_recovery": ["summary"],
+    "ti-files__read_file": ["limit", "offset", "path"],
+    "ti-files__search_files": ["glob", "path", "pattern"],
+    "todo__todo_write": ["content"],
+    "tree": ["depth", "path"],
+    "write": ["content", "path"]
+  },
+  "subagent": {
+    "analyze": ["focus", "follow_depth", "force", "max_depth", "path"],
+    "edit": ["after", "before", "path"],
+    "final_output": ["summary"],
+    "load": ["source"],
+    "load_skill": ["args", "name"],
+    "read_image": ["crop", "source"],
+    "shell": ["command", "timeout_secs"],
+    "ti-files__escalate": [
+      "command",
+      "exitCode",
+      "failed",
+      "lines",
+      "recommendation",
+      "test",
+      "title",
+      "tried"
+    ],
+    "ti-files__list_files": ["depth", "path"],
+    "ti-files__make_dir": ["path"],
+    "ti-files__note_recovery": ["summary"],
+    "ti-files__read_file": ["limit", "offset", "path"],
+    "ti-files__search_files": ["glob", "path", "pattern"],
+    "todo__todo_write": ["content"],
+    "tree": ["depth", "path"],
+    "write": ["content", "path"]
+  }
+}

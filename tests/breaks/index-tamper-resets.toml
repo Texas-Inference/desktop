@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "index-tamper-resets"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/index.rs"
+fault = "A tampered chat index silently resets to defaults."
+test = "store::index::tests::a_tampered_index_is_flagged"
+command = "cargo test -p ti-core --features breaks --lib -- --exact store::index::tests::a_tampered_index_is_flagged"

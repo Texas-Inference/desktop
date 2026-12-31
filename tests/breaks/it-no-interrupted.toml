@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "it-no-interrupted"
+spec = "IT-19"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/dispatch.rs"
+fault = "Turns in flight are not marked interrupted when the agent dies."
+test = "it19_crash_and_restart"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it19_crash_and_restart"

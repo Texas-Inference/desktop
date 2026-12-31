@@ -1,0 +1,10 @@
+{
+  "type": "files_changed",
+  "projectId": "proj_launch",
+  "paths": [
+    { "path": "docs/", "kind": "added" },
+    { "path": "src/pages/index.md", "kind": "modified" }
+  ],
+  "source": "agent",
+  "chatId": "01JDXK3ZQ8R6V2Y5T7N9M4P1BC"
+}

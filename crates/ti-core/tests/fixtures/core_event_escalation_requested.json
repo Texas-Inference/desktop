@@ -1,0 +1,26 @@
+{
+  "type": "escalation_requested",
+  "chatId": "chat_team",
+  "escalation": {
+    "id": "esc_bundle",
+    "toolCallId": "m_escalate",
+    "agent": { "sessionId": "sess_bundle", "role": "Build Engineer" },
+    "title": "The bundle is still over its 200 kB budget",
+    "failed": "pnpm build --report failed the bundle budget check.",
+    "evidence": {
+      "command": "pnpm build --report",
+      "workingDir": "/Users/you/Documents/Texas Inference/acme-site",
+      "exitCode": 1,
+      "lines": ["dist/_astro/usage.B1x9.js   214.2 kB", "Bundle budget: 200 kB. Over by 14.2 kB."]
+    },
+    "tried": [
+      "Switched to a lighter chart import (chart.js/auto to chart.js core). Bundle went from 231 kB to 214 kB, still over."
+    ],
+    "recommendation": "Drop the chart library for a 6 kB inline SVG chart.",
+    "options": [
+      { "id": "approve", "label": "Approve recommendation", "kind": "approve" },
+      { "id": "reply", "label": "Reply with another instruction", "kind": "reply" },
+      { "id": "stop", "label": "Stop the task", "kind": "stop" }
+    ]
+  }
+}

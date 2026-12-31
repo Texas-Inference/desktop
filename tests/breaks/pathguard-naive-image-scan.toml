@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "pathguard-naive-image-scan"
+spec = "UT-01"
+kind = "fault_point"
+fault_point = "crates/ti-pathguard/src/zones.rs"
+fault = "Remote images are found by a text scan, so reference-style images and reordered img attributes pass."
+test = "zones::tests::remote_images_in_every_markdown_and_html_form"
+command = "cargo test -p ti-pathguard --features breaks --lib -- --exact zones::tests::remote_images_in_every_markdown_and_html_form"

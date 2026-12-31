@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "keychain-debug-raw"
+spec = "UT-08"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/secret.rs"
+fault = "Debug prints the raw key, as a derived Debug on a struct holding the key as String would."
+test = "keychain::tests::secret_debug_and_display_redacted"
+command = "cargo test -p ti-core --features breaks --lib -- --exact keychain::tests::secret_debug_and_display_redacted"

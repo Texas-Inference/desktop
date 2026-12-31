@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-git-config-bypass"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "`.git/config` comment continuations, even backslashes, quoted brackets, and `[core ]` whitespace bypass `config_hazard`."
+test = "shellcheck::tests::git_config_comment_backslash_quoted_bracket_and_eof_are_hazards"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::git_config_comment_backslash_quoted_bracket_and_eof_are_hazards"

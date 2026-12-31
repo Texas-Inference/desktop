@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "pathguard-skip-canonicalize"
+spec = "UT-01"
+kind = "fault_point"
+fault_point = "crates/ti-pathguard/src/lib.rs"
+fault = "The longest existing ancestor is not canonicalized, so a symlinked folder escapes."
+test = "tests::symlink_folder_escape_is_outside"
+command = "cargo test -p ti-pathguard --features breaks --lib -- --exact tests::symlink_folder_escape_is_outside"

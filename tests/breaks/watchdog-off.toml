@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "watchdog-off"
+spec = "IT-27"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/watchdog.rs"
+fault = "The watchdog never acts (IT-27 repeats this break end to end in step 6)."
+test = "harness::watchdog::tests::silence_stalls_then_kills_then_restarts"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::watchdog::tests::silence_stalls_then_kills_then_restarts"

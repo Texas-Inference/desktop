@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "skills-follow-links"
+spec = "IT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/skills.rs"
+fault = "Skill import follows links instead of refusing them."
+test = "app::skills::tests::links_anywhere_are_refused"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::skills::tests::links_anywhere_are_refused"

@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "it-key-in-settings"
+spec = "IT-04"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/mod.rs"
+fault = "A test-only fault writes the API key into settings.json."
+test = "it04_no_secret_on_disk"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it04_no_secret_on_disk"

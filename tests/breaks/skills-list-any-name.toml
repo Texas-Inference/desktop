@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "skills-list-any-name"
+spec = "IT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/skills.rs"
+fault = "list_skills lists project folders with invalid skill names."
+test = "app::skills::tests::project_sources_need_a_second_confirm_and_bad_names_are_hidden"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::skills::tests::project_sources_need_a_second_confirm_and_bad_names_are_hidden"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-eval-lab-record-grade"
+description = "Enables the eval_lab_record_grade command without any pre-configured scope."
+commands.allow = ["eval_lab_record_grade"]
+
+[[permission]]
+identifier = "deny-eval-lab-record-grade"
+description = "Denies the eval_lab_record_grade command without any pre-configured scope."
+commands.deny = ["eval_lab_record_grade"]

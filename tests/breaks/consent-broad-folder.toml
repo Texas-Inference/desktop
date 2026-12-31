@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "consent-broad-folder"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/consent.rs"
+fault = "Allow this folder for this chat is offered for a volume root or the home folder."
+test = "consent::tests::folder_grant_names_its_folder_and_refuses_broad_folders"
+command = "cargo test -p ti-core --features breaks --lib -- --exact consent::tests::folder_grant_names_its_folder_and_refuses_broad_folders"

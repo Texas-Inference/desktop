@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-egress-log"
+description = "Enables the egress_log command without any pre-configured scope."
+commands.allow = ["egress_log"]
+
+[[permission]]
+identifier = "deny-egress-log"
+description = "Denies the egress_log command without any pre-configured scope."
+commands.deny = ["egress_log"]

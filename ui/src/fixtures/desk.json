@@ -1,0 +1,281 @@
+{
+  "description": "Executive Desk reports for the demo projects (spec 10.7): daily and weekly reports per project and for all projects, role stats, lessons, and one update draft.",
+  "reports": [
+    {
+      "id": "rep_day_all_1128",
+      "kind": "report",
+      "period": "day",
+      "title": "All projects, Saturday 28 Nov",
+      "start": "2026-11-28",
+      "end": "2026-11-28",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "## Saturday 28 Nov, all projects\n\nTwo projects moved today. **acme-site** shipped the AB-31 pricing page and the usage API for AB-44. The AB-44 bundle check is waiting on a budget decision. **launch-notes** cleaned up the 21 Nov weekly notes and outlined the Q4 investor update.\n\n- 4 items shipped, 20 files changed, 13 tasks done.\n- Agents fixed 2 failures on their own: a UTC day boundary in the usage tests, and a lockfile that drifted after a dependency change.\n- 1 escalation is open: the 200 kB bundle budget on AB-44.\n- About 2 h 14 min of agent time and 508k tokens.\n",
+      "stats": {
+        "shipped": [
+          "AB-31 pricing page: plans table, FAQ, and the Desktop share copy",
+          "AB-44 usage API with daily totals per model, 6 tests",
+          "Weekly notes for 21 Nov, cleaned and linked",
+          "Q4 investor update outline"
+        ],
+        "filesChanged": 20,
+        "tasksDone": 13,
+        "decisions": [
+          "Allowed one write outside the project (~/Desktop/pricing-share.md)",
+          "Denied an encoded PowerShell command in Weekly notes cleanup",
+          "Open: raise the AB-44 bundle budget or drop the chart library"
+        ],
+        "recovered": 2,
+        "escalations": 1,
+        "activeMinutes": 134,
+        "tokens": 508000,
+        "trend": [6, 9, 7, 12, 10, 13]
+      },
+      "roles": [],
+      "lessons": []
+    },
+    {
+      "id": "rep_day_acme_1128",
+      "kind": "report",
+      "period": "day",
+      "projectId": "proj_acme",
+      "title": "acme-site, Saturday 28 Nov",
+      "start": "2026-11-28",
+      "end": "2026-11-28",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "## acme-site, Saturday 28 Nov\n\n**Shipped.** AB-31 pricing page is done: the plans table reads from `src/data/plans.json`, the FAQ is in, and the share copy went to the Desktop after one outside-write approval. The AB-44 usage API returns daily token totals per model, with 6 passing tests.\n\n**Recovered without asking.** The API subagent (Build Engineer) hit a test that counted 31 days instead of 30. It switched the query to UTC day boundaries and the suite passed on the next run.\n\n**Waiting on a decision.** The production bundle is 214 kB against the 200 kB budget, after one lighter chart import. The recommendation is a 6 kB inline SVG chart. The contrast check also waits on access to `registry.npmjs.org`.\n",
+      "stats": {
+        "shipped": [
+          "AB-31 pricing page: plans table, FAQ, and the Desktop share copy",
+          "AB-44 usage API with daily totals per model, 6 tests"
+        ],
+        "filesChanged": 14,
+        "tasksDone": 9,
+        "decisions": [
+          "Allowed one write outside the project (~/Desktop/pricing-share.md)",
+          "Open: raise the AB-44 bundle budget or drop the chart library"
+        ],
+        "recovered": 2,
+        "escalations": 1,
+        "activeMinutes": 96,
+        "tokens": 412000,
+        "trend": [4, 6, 5, 9, 7, 9]
+      },
+      "roles": [],
+      "lessons": []
+    },
+    {
+      "id": "rep_day_notes_1128",
+      "kind": "report",
+      "period": "day",
+      "projectId": "proj_notes",
+      "title": "launch-notes, Saturday 28 Nov",
+      "start": "2026-11-28",
+      "end": "2026-11-28",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "## launch-notes, Saturday 28 Nov\n\n**Shipped.** The 21 Nov weekly notes are cleaned up, with every meeting linked to its decision note. The Q4 investor update has an outline with the four sections the last update used.\n\n**Blocked on purpose.** The notes cleanup asked to run an encoded PowerShell command that would have deleted `Archive\\2025 drafts`. It was denied, and the agent moved the folder with a plain, approved command instead.\n\nNo failures and no escalations.\n",
+      "stats": {
+        "shipped": ["Weekly notes for 21 Nov, cleaned and linked", "Q4 investor update outline"],
+        "filesChanged": 6,
+        "tasksDone": 4,
+        "decisions": ["Denied an encoded PowerShell command in Weekly notes cleanup"],
+        "recovered": 0,
+        "escalations": 0,
+        "activeMinutes": 38,
+        "tokens": 96000,
+        "trend": [2, 3, 2, 3, 3, 4]
+      },
+      "roles": [],
+      "lessons": []
+    },
+    {
+      "id": "rep_week_all_1123",
+      "kind": "report",
+      "period": "week",
+      "title": "All projects, week of 23 Nov",
+      "start": "2026-11-23",
+      "end": "2026-11-29",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "## Week of 23 Nov, all projects\n\nA strong week: 11 items shipped across two projects, up from 7 last week. Agents recovered 8 failures on their own and asked for 2 decisions, both about budgets the user set.\n\n**acme-site** carried most of the work: the AB-31 pricing page, the AB-44 usage API, and the first pass of the usage dashboard. **launch-notes** kept the weekly notes current and drafted the Q4 investor update.\n\nThe most common failure was the bundle budget (3 times), followed by date tests on day boundaries (2 times). Both have a drafted rule in Improvements.\n",
+      "stats": {
+        "shipped": [
+          "AB-31 pricing page",
+          "AB-44 usage API and dashboard page",
+          "AB-27 docs navigation rebuilt",
+          "AB-38 contrast fixes in the light theme",
+          "Weekly notes for 14 and 21 Nov",
+          "Q4 investor update outline"
+        ],
+        "filesChanged": 95,
+        "tasksDone": 52,
+        "decisions": [
+          "Raised the AB-27 docs budget to 15 pages",
+          "Allowed one write outside the project",
+          "Denied an encoded PowerShell command",
+          "Open: AB-44 bundle budget"
+        ],
+        "recovered": 8,
+        "escalations": 2,
+        "activeMinutes": 1012,
+        "tokens": 4100000,
+        "trend": [21, 30, 38, 52]
+      },
+      "roles": [
+        {
+          "role": "Build Engineer",
+          "runs": 23,
+          "succeeded": 19,
+          "recovered": 5,
+          "avgSeconds": 212,
+          "topFailures": [
+            "Bundle over budget",
+            "Test fails on a UTC day boundary",
+            "Lockfile out of date"
+          ]
+        },
+        {
+          "role": "Engineering Bar",
+          "runs": 9,
+          "succeeded": 6,
+          "recovered": 1,
+          "avgSeconds": 95,
+          "topFailures": ["Bundle over budget", "Contrast below WCAG AA"]
+        },
+        {
+          "role": "Writing Checker",
+          "runs": 11,
+          "succeeded": 10,
+          "recovered": 1,
+          "avgSeconds": 48,
+          "topFailures": ["Dash punctuation in copy"]
+        },
+        {
+          "role": "Spec Writer",
+          "runs": 6,
+          "succeeded": 6,
+          "recovered": 0,
+          "avgSeconds": 340,
+          "topFailures": []
+        },
+        {
+          "role": "Adversarial Auditor",
+          "runs": 4,
+          "succeeded": 3,
+          "recovered": 0,
+          "avgSeconds": 410,
+          "topFailures": ["Unpinned dependency"]
+        },
+        {
+          "role": "Subagent",
+          "runs": 5,
+          "succeeded": 4,
+          "recovered": 1,
+          "avgSeconds": 130,
+          "topFailures": ["No Role: line, so no role checks"]
+        }
+      ],
+      "lessons": [
+        {
+          "id": "les_bundle",
+          "title": "Chart changes break the bundle budget",
+          "detail": "Three runs this week added or swapped a chart library and failed the 200 kB budget check. Each time the fix was a lighter import or an inline SVG.",
+          "occurrences": 3,
+          "target": "skill: ship-card",
+          "ruleDraft": "Before adding a chart or UI library, check the bundle budget in package.json. Prefer an inline SVG chart under 10 kB, and run pnpm build --report before you hand off."
+        },
+        {
+          "id": "les_utc",
+          "title": "Date tests fail on day boundaries",
+          "detail": "Two test runs counted 31 days for a 30-day window because the query used local time. Both were fixed by switching to UTC.",
+          "occurrences": 2,
+          "target": "goosehints.md",
+          "ruleDraft": "Write every date query and date test in UTC, with a fixed clock in tests."
+        },
+        {
+          "id": "les_role",
+          "title": "Subagents started without a Role: line",
+          "detail": "Five delegates had no Role: line, so they showed as Subagent and got no role checks.",
+          "occurrences": 5,
+          "target": "goosehints.md",
+          "ruleDraft": "Start every delegate's instructions with Role: <role> from the roster. If no role fits, use Build Engineer for code and Spec Writer for documents."
+        },
+        {
+          "id": "les_lock",
+          "title": "Lockfile drifts after a dependency change",
+          "detail": "Two runs added a package and left pnpm-lock.yaml out of date, which failed CI.",
+          "occurrences": 2,
+          "target": "skill: ship-card",
+          "ruleDraft": "After any dependency change, run pnpm install --frozen-lockfile and commit the lockfile in the same step."
+        }
+      ]
+    },
+    {
+      "id": "rep_week_acme_1123",
+      "kind": "report",
+      "period": "week",
+      "projectId": "proj_acme",
+      "title": "acme-site, week of 23 Nov",
+      "start": "2026-11-23",
+      "end": "2026-11-29",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "## acme-site, week of 23 Nov\n\nShipped AB-31 (pricing page), AB-27 (docs navigation), and AB-38 (contrast fixes), and most of AB-44 (usage dashboard). The usage dashboard waits on the bundle budget decision.\n\nAgents fixed 7 failures without asking. The bundle budget failed three times, always after a chart change.\n",
+      "stats": {
+        "shipped": [
+          "AB-31 pricing page",
+          "AB-44 usage API and dashboard page",
+          "AB-27 docs navigation rebuilt",
+          "AB-38 contrast fixes in the light theme"
+        ],
+        "filesChanged": 77,
+        "tasksDone": 41,
+        "decisions": [
+          "Raised the AB-27 docs budget to 15 pages",
+          "Allowed one write outside the project",
+          "Open: AB-44 bundle budget"
+        ],
+        "recovered": 7,
+        "escalations": 2,
+        "activeMinutes": 842,
+        "tokens": 3500000,
+        "trend": [15, 22, 29, 41]
+      },
+      "roles": [],
+      "lessons": []
+    },
+    {
+      "id": "rep_week_notes_1123",
+      "kind": "report",
+      "period": "week",
+      "projectId": "proj_notes",
+      "title": "launch-notes, week of 23 Nov",
+      "start": "2026-11-23",
+      "end": "2026-11-29",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "## launch-notes, week of 23 Nov\n\nWeekly notes for 14 and 21 Nov are cleaned up and linked. The Q4 investor update has an outline and a first draft in Updates. One encoded command was denied and replaced with an approved one.\n",
+      "stats": {
+        "shipped": ["Weekly notes for 14 and 21 Nov", "Q4 investor update outline"],
+        "filesChanged": 18,
+        "tasksDone": 11,
+        "decisions": ["Denied an encoded PowerShell command"],
+        "recovered": 1,
+        "escalations": 0,
+        "activeMinutes": 170,
+        "tokens": 600000,
+        "trend": [6, 8, 9, 11]
+      },
+      "roles": [],
+      "lessons": []
+    },
+    {
+      "id": "upd_investor_1123",
+      "kind": "update",
+      "period": "week",
+      "title": "Investor update, week of 23 Nov",
+      "start": "2026-11-23",
+      "end": "2026-11-29",
+      "generated": "2026-11-28T18:05:00Z",
+      "markdown": "# Investor update, week of 23 Nov\n\n**Highlights**\n\n- The pricing page (AB-31) is live in staging, with the plans table driven by one data file.\n- Usage reporting (AB-44): customers can now see daily token totals per model. The dashboard page is in review.\n- Docs navigation (AB-27) is rebuilt, and the light theme passes WCAG AA contrast (AB-38).\n\n**By the numbers**\n\n- 11 items shipped, up from 7 the week before.\n- 52 tasks done by the agent team, 8 failures fixed without a human step.\n- 2 decisions escalated to the founder, both about budgets.\n\n**Next week**\n\n- Ship the usage dashboard once the bundle budget call is made.\n- Send the Q4 update to the full investor list.\n\n**Ask**\n\n- Introductions to two design partners who run more than 20 agents a day.\n",
+      "roles": [],
+      "lessons": []
+    }
+  ]
+}

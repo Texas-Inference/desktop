@@ -1,0 +1,11 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail. The test
+# drives the real ti-agent, so it runs only when TI_AGENT_BIN names one.
+id = "store-events-in-app-data"
+spec = "IT-05"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/chats.rs"
+fault = "Chat folders and event files are stored under app_data instead of the project."
+test = "it05_chat_persistence"
+needs_agent = true
+command = "cargo test -p ti-testhost --features breaks --test it -- --test-threads=1 --exact it05_chat_persistence"

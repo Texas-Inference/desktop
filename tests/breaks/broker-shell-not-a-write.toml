@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "broker-shell-not-a-write"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/broker.rs"
+fault = "Approved shell commands do not void other AllowChat shell command grants in the chat."
+test = "harness::broker::tests::approved_shell_voids_other_chat_command_grants"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::broker::tests::approved_shell_voids_other_chat_command_grants"

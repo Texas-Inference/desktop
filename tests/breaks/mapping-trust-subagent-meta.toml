@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "mapping-trust-subagent-meta"
+spec = "UT-05"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/mapping.rs"
+fault = "Any _meta.goose.sessionId is taken as a subagent of the asking chat."
+test = "harness::mapping::tests::subagent_session_must_come_from_this_chats_delegate"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::mapping::tests::subagent_session_must_come_from_this_chats_delegate"

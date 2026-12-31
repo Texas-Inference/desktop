@@ -1,0 +1,75 @@
+# Every environment name the core's env builder sets or copies for ti-agent,
+# and every name patch 0008 sets for shell children (spec section 6.11).
+# Format: NAME  goose|external  consumer
+# CI-06: each `goose` name must appear as a whole token in the pinned Goose
+# source. The env builder (crates/ti-core/src/harness/env.rs) may set only
+# names listed here. `LC_*` stands for every locale name.
+
+# Read by Goose (checked against the pinned source).
+GOOSE_PATH_ROOT                    goose     Goose paths (config, data, state)
+GOOSE_PROVIDER                     goose     Goose provider selection
+GOOSE_MODEL                        goose     Goose model selection
+GOOSE_SUBAGENT_PROVIDER            goose     summon subagent provider
+GOOSE_SUBAGENT_MODEL               goose     summon subagent model
+OPENAI_BASE_URL                    goose     openai provider base URL
+GOOSE_MODE                         goose     permission mode
+GOOSE_DISABLE_KEYRING              goose     secret storage
+GOOSE_TELEMETRY_OFF                goose     telemetry switch
+GOOSE_CONTEXT_LIMIT                goose     context window size
+GOOSE_MAX_TURNS                    goose     main agent turn limit
+GOOSE_SUBAGENT_MAX_TURNS           goose     subagent turn ceiling (patch 0006)
+GOOSE_DEFAULT_EXTENSION_TIMEOUT    goose     default shell timeout
+CONTEXT_FILE_NAMES                 goose     hint file names
+OSV_ENDPOINT                       goose     MCP malware check endpoint
+GOOSE_SHELL                        goose     shell program
+
+# Copied from the parent environment (allowlist).
+HOME                               external  OS, git, gh
+USER                               external  OS
+LOGNAME                            external  OS
+LANG                               external  OS locale
+LC_*                               external  OS locale
+TMPDIR                             external  OS
+SHELL                              external  OS
+TERM                               external  OS
+SYSTEMROOT                         external  Windows
+SYSTEMDRIVE                        external  Windows
+WINDIR                             external  Windows
+COMSPEC                            external  Windows
+PATHEXT                            external  Windows
+USERPROFILE                        external  Windows
+USERNAME                           external  Windows
+HOMEDRIVE                          external  Windows
+HOMEPATH                           external  Windows
+APPDATA                            external  Windows
+LOCALAPPDATA                       external  Windows
+PROGRAMDATA                        external  Windows
+PROGRAMFILES                       external  Windows
+TEMP                               external  Windows
+TMP                                external  Windows
+
+# Set by the core for ti-agent, read by something other than Goose.
+HTTPS_PROXY                        external  reqwest, curl, git, Node (closed port)
+HTTP_PROXY                         external  reqwest, curl, git, Node (closed port)
+ALL_PROXY                          external  curl (closed port)
+https_proxy                        external  curl, git (closed port)
+http_proxy                         external  curl, git (closed port)
+all_proxy                          external  curl (closed port)
+NO_PROXY                           external  reqwest, curl, git, Node
+no_proxy                           external  curl, git
+NoDefaultCurrentDirectoryInExePath external  Windows program search
+TI_BOOTSTRAP_HANDLE                external  ti-agent patch 0011 (Windows bootstrap pipe)
+RUST_LOG                           external  tracing-subscriber log filter
+RUST_BACKTRACE                     external  Rust standard library
+PATH                               external  OS program search
+
+# Set by patch 0008 for shell children only.
+GIT_TERMINAL_PROMPT                external  git
+GIT_EDITOR                         external  git
+GIT_SEQUENCE_EDITOR                external  git
+GH_PROMPT_DISABLED                 external  gh
+CI                                 external  git, gh, npm, and other tools
+GIT_CONFIG_PARAMETERS              external  git
+GIT_CONFIG_NOSYSTEM                external  git
+GIT_CONFIG_GLOBAL                  external  git
+NODE_USE_ENV_PROXY                 external  Node

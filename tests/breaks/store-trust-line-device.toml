@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "store-trust-line-device"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/store/chats.rs"
+fault = "A line is read whatever device its file names."
+test = "store::chats::tests::a_line_must_name_the_device_of_its_file"
+command = "cargo test -p ti-core --features breaks --lib -- --exact store::chats::tests::a_line_must_name_the_device_of_its_file"

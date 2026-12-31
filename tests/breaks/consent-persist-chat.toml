@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "consent-persist-chat"
+spec = "UT-03"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/consent.rs"
+fault = "Chat grants are written to the consent file and survive a restart."
+test = "consent::tests::chat_grants_die_on_restart"
+command = "cargo test -p ti-core --features breaks --lib -- --exact consent::tests::chat_grants_die_on_restart"

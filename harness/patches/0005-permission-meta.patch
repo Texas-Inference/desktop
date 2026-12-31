@@ -1,0 +1,635 @@
+Texas Inference patch 0005 (permission-meta): tool identity, session, and working folder on request_permission, one-time answers only, _meta.ti routed to the waiting call
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0005 permission meta: tool identity, session, and working
+ folder on request_permission, one-time answers only, _meta.ti routed to the
+ waiting call
+
+---
+ crates/goose/src/acp/server.rs                |  99 +++++++-
+ crates/goose/src/acp/server/load_session.rs   |  16 +-
+ .../src/acp/server/tool_calls/conversion.rs   |  69 +++++-
+ .../state_machine/tests/tool_lifecycle.rs     |   1 +
+ .../src/agents/state_machine/tool_approval.rs |   7 +
+ crates/goose/tests/acp_fixtures/mod.rs        |   3 +-
+ .../tests/ti_patch_0005_permission_routing.rs | 211 ++++++++++++++++++
+ 7 files changed, 391 insertions(+), 15 deletions(-)
+ create mode 100644 crates/goose/tests/ti_patch_0005_permission_routing.rs
+
+diff --git a/crates/goose/src/acp/server.rs b/crates/goose/src/acp/server.rs
+index 8f630cb..ec273ed 100644
+--- a/crates/goose/src/acp/server.rs
++++ b/crates/goose/src/acp/server.rs
+@@ -92,7 +92,7 @@ use self::message_meta::{
+ use self::tool_calls::chain::{breaks_consecutive_tool_calls, ReadyToolChain, ToolChainTracker};
+ use self::tool_calls::conversion::{
+     build_initial_tool_call_with_message_meta, build_permission_tool_call_update,
+-    tool_call_update_fields_from_response, tool_response_meta,
++    ti_permission_meta, tool_call_update_fields_from_response, tool_response_meta,
+ };
+ use self::tool_calls::enrichment::{spawn_chain_summary_enrichment, spawn_tool_title_enrichment};
+ 
+@@ -797,6 +797,8 @@ struct PendingToolPermission {
+     tool_name: String,
+     arguments: serde_json::Map<String, serde_json::Value>,
+     prompt: Option<String>,
++    /// Texas Inference patch 0005: `_meta.goose` for the permission request.
++    ti_meta: Option<Meta>,
+ }
+ 
+ fn update_output_token_limit_reached(output_token_limit_reached: &mut bool, message: &Message) {
+@@ -1391,6 +1393,9 @@ impl AcpConnection {
+                     arguments,
+                     prompt,
+                 } => {
++                    let ti_meta = self
++                        .ti_permission_meta(&target.session_id, id, tool_requests.get(id))
++                        .await;
+                     self.handle_tool_permission_request(
+                         cx,
+                         session_id,
+@@ -1399,6 +1404,7 @@ impl AcpConnection {
+                             tool_name: tool_name.clone(),
+                             arguments: arguments.clone(),
+                             prompt: prompt.clone(),
++                            ti_meta: Some(ti_meta),
+                         },
+                         target.clone(),
+                     )?;
+@@ -1540,6 +1546,55 @@ impl AcpConnection {
+         Ok(())
+     }
+ 
++    /// Texas Inference patch 0005: tool identity, session, parent session, and
++    /// working folder for a permission request, resolving forwarded subagent ids.
++    async fn ti_permission_meta(
++        &self,
++        session_id: &str,
++        request_id: &str,
++        known: Option<&ToolRequest>,
++    ) -> Meta {
++        let (real_session_id, real_request_id) = self
++            .services
++            .session_manager
++            .action_required()
++            .answered_request(session_id, request_id)
++            .unwrap_or_else(|_| (session_id.to_string(), request_id.to_string()));
++        let is_subagent = real_session_id != session_id;
++        let known = known.filter(|_| !is_subagent).cloned();
++        let session = self
++            .services
++            .session_manager
++            .get_session(&real_session_id, known.is_none())
++            .await
++            .ok();
++        let tool_request = known.or_else(|| {
++            session
++                .as_ref()
++                .and_then(|session| session.conversation.as_ref())
++                .and_then(|conversation| {
++                    conversation.messages().iter().rev().find_map(|message| {
++                        message.content.iter().find_map(|content| match content {
++                            MessageContent::ToolRequest(request)
++                                if request.id == real_request_id =>
++                            {
++                                Some(request.clone())
++                            }
++                            _ => None,
++                        })
++                    })
++                })
++        });
++        ti_permission_meta(
++            tool_request.as_ref(),
++            &real_session_id,
++            is_subagent.then_some(session_id),
++            session
++                .as_ref()
++                .map(|session| session.working_dir.as_path()),
++        )
++    }
++
+     fn handle_tool_permission_request(
+         &self,
+         cx: &ConnectionTo<Client>,
+@@ -1550,11 +1605,14 @@ impl AcpConnection {
+         let cx = cx.clone();
+         let session_id = session_id.clone();
+ 
++        let ti_tool_name = request.tool_name.clone();
++        let ti_arguments = request.arguments.clone();
+         let tool_call_update = build_permission_tool_call_update(
+             &request.request_id,
+             &request.tool_name,
+             request.arguments,
+             request.prompt,
++            request.ti_meta,
+         );
+ 
+         fn option(kind: PermissionOptionKind) -> PermissionOption {
+@@ -1565,11 +1623,11 @@ impl AcpConnection {
+                 .to_string();
+             PermissionOption::new(id.clone(), id, kind)
+         }
++        // Texas Inference patch 0005: the core decides every call, so only
++        // one-time answers are offered and an "always" answer is never kept.
+         let options = vec![
+-            option(PermissionOptionKind::AllowAlways),
+             option(PermissionOptionKind::AllowOnce),
+             option(PermissionOptionKind::RejectOnce),
+-            option(PermissionOptionKind::RejectAlways),
+         ];
+ 
+         let permission_request =
+@@ -1579,13 +1637,28 @@ impl AcpConnection {
+ 
+         cx.send_request(permission_request)
+             .on_receiving_result(move |result| async move {
+-                let permission = match result {
+-                    Ok(response) => outcome_to_confirmation(&response.outcome).permission,
++                let (permission, meta) = match result {
++                    Ok(response) => (
++                        ti_once(outcome_to_confirmation(&response.outcome).permission),
++                        response.meta,
++                    ),
+                     Err(e) => {
+                         error!(error = ?e, "permission request failed");
+-                        Permission::Cancel
++                        (Permission::Cancel, None)
+                     }
+                 };
++                // Texas Inference patch 0005: hand `_meta.ti` of an Allow answer
++                // to the exact tool call that waits on it. Any other answer
++                // clears what an earlier answer left.
++                crate::ti_approval::record_answer(
++                    &services.session_manager.action_required(),
++                    &target.session_id,
++                    &request_id,
++                    &ti_tool_name,
++                    Some(&ti_arguments),
++                    meta.as_ref(),
++                    permission == Permission::AllowOnce,
++                );
+ 
+                 if let Err(error) = services
+                     .submit_tool_confirmation(&target.session_id, &request_id, permission)
+@@ -1624,6 +1697,16 @@ fn extract_client_supports_recipe_param_requests(
+         .unwrap_or(false)
+ }
+ 
++/// Texas Inference patch 0005: "always" answers count once, so Goose never
++/// stores a grant in `permission.yaml`.
++fn ti_once(permission: Permission) -> Permission {
++    match permission {
++        Permission::AlwaysAllow => Permission::AllowOnce,
++        Permission::AlwaysDeny => Permission::DenyOnce,
++        other => other,
++    }
++}
++
+ fn outcome_to_confirmation(outcome: &RequestPermissionOutcome) -> PermissionConfirmation {
+     PermissionConfirmation {
+         principal_type: PrincipalType::Tool,
+@@ -2346,6 +2429,8 @@ impl AcpConnection {
+         #[cfg(feature = "otel")]
+         let forward = opentelemetry::context::FutureExt::with_context(forward, trace_cx);
+         let stream_result = forward.await;
++        // Texas Inference patch 0005: approvals never outlive their turn.
++        crate::ti_approval::clear_root(&session_id);
+         self.clear_active_run(&session_id, &run_id).await;
+         Self::send_active_run_update(cx, &args.session_id, None)?;
+         let usage_result = self
+@@ -2413,6 +2498,8 @@ impl AcpConnection {
+         debug!(?args, "cancel request");
+ 
+         let session_id = args.session_id.0.to_string();
++        // Texas Inference patch 0005: a cancelled turn keeps no approval.
++        crate::ti_approval::clear_root(&session_id);
+         let token = self.runs().agent_cancel_token(&session_id);
+ 
+         if let Some(token) = token {
+diff --git a/crates/goose/src/acp/server/load_session.rs b/crates/goose/src/acp/server/load_session.rs
+index a846227..624b1d7 100644
+--- a/crates/goose/src/acp/server/load_session.rs
++++ b/crates/goose/src/acp/server/load_session.rs
+@@ -217,7 +217,7 @@ fn replay_conversation_to_client(
+ }
+ 
+ impl AcpConnection {
+-    fn resend_pending_tool_permissions(
++    async fn resend_pending_tool_permissions(
+         &self,
+         cx: &ConnectionTo<Client>,
+         session_id: &str,
+@@ -226,6 +226,7 @@ impl AcpConnection {
+     ) -> Result<(), agent_client_protocol::Error> {
+         let acp_session_id = SessionId::new(session_id.to_string());
+         for request in requests {
++            let ti_meta = self.ti_permission_meta(session_id, &request.id, None).await;
+             self.handle_tool_permission_request(
+                 cx,
+                 &acp_session_id,
+@@ -234,6 +235,7 @@ impl AcpConnection {
+                     tool_name: request.tool_name.clone(),
+                     arguments: request.arguments.clone(),
+                     prompt: request.prompt.clone(),
++                    ti_meta: Some(ti_meta),
+                 },
+                 SessionTarget {
+                     session_id: session_id.to_string(),
+@@ -309,6 +311,8 @@ impl AcpConnection {
+                     stream,
+                 )
+                 .await;
++            // Texas Inference patch 0005: approvals never outlive their turn.
++            crate::ti_approval::clear_root(&task_session_id);
+             if let Err(error) = server
+                 .send_session_usage_updates(
+                     &task_cx,
+@@ -349,12 +353,10 @@ impl AcpConnection {
+             return Err(error);
+         }
+ 
+-        if let Err(error) = self.resend_pending_tool_permissions(
+-            cx,
+-            session_id,
+-            requests,
+-            Some(cancel_token.clone()),
+-        ) {
++        if let Err(error) = self
++            .resend_pending_tool_permissions(cx, session_id, requests, Some(cancel_token.clone()))
++            .await
++        {
+             cancel_token.cancel();
+             self.clear_active_run(session_id, &run_id).await;
+             let _ = Self::send_active_run_update(cx, &acp_session_id, None);
+diff --git a/crates/goose/src/acp/server/tool_calls/conversion.rs b/crates/goose/src/acp/server/tool_calls/conversion.rs
+index 658b599..aa9dc27 100644
+--- a/crates/goose/src/acp/server/tool_calls/conversion.rs
++++ b/crates/goose/src/acp/server/tool_calls/conversion.rs
+@@ -137,6 +137,7 @@ pub(crate) fn build_permission_tool_call_update(
+     tool_name: &str,
+     arguments: serde_json::Map<String, serde_json::Value>,
+     prompt: Option<String>,
++    ti_meta: Option<Meta>,
+ ) -> ToolCallUpdate {
+     let arguments = serde_json::Value::Object(arguments);
+     let mut fields = ToolCallUpdateFields::new()
+@@ -151,7 +152,39 @@ pub(crate) fn build_permission_tool_call_update(
+         ))]);
+     }
+ 
+-    ToolCallUpdate::new(ToolCallId::new(request_id), fields)
++    ToolCallUpdate::new(ToolCallId::new(request_id), fields).meta(ti_meta)
++}
++
++/// Texas Inference patch 0005: `_meta.goose` for a permission request, with the
++/// same `toolCall` shape as on `tool_call` notifications, plus the session that
++/// asks, its parent when it is a subagent, and its working folder.
++pub(crate) fn ti_permission_meta(
++    tool_request: Option<&ToolRequest>,
++    session_id: &str,
++    parent_session_id: Option<&str>,
++    working_dir: Option<&std::path::Path>,
++) -> Meta {
++    let mut goose_meta = tool_request
++        .and_then(goose_tool_call_meta)
++        .and_then(|mut meta| meta.remove("goose"))
++        .and_then(|goose| match goose {
++            serde_json::Value::Object(map) => Some(map),
++            _ => None,
++        })
++        .unwrap_or_default();
++    goose_meta.insert("sessionId".to_string(), session_id.into());
++    if let Some(parent) = parent_session_id {
++        goose_meta.insert("parentSessionId".to_string(), parent.into());
++    }
++    if let Some(dir) = working_dir {
++        goose_meta.insert(
++            "workingDir".to_string(),
++            dir.to_string_lossy().into_owned().into(),
++        );
++    }
++    let mut meta = Meta::new();
++    meta.insert("goose".to_string(), serde_json::Value::Object(goose_meta));
++    meta
+ }
+ 
+ fn json_u32(value: &serde_json::Value) -> Option<u32> {
+@@ -563,6 +596,7 @@ mod tests {
+                 "developer__shell",
+                 arguments,
+                 Some("Allow this command?".to_string()),
++                None,
+             );
+ 
+             assert_eq!(
+@@ -578,6 +612,39 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn ti_patch_0005_permission_request_carries_tool_identity() {
++        let request = ToolRequest {
++            id: "req_9".to_string(),
++            tool_call: Ok(CallToolRequestParams::new("shell")
++                .with_arguments(json_object(vec![("command", serde_json::json!("ls"))]))),
++            metadata: None,
++            tool_meta: Some(serde_json::json!({"goose_extension": "developer"})),
++        };
++        let meta = ti_permission_meta(
++            Some(&request),
++            "sub-1",
++            Some("parent-1"),
++            Some(std::path::Path::new("/proj")),
++        );
++        let update = build_permission_tool_call_update(
++            &request.id,
++            "shell",
++            json_object(vec![("command", serde_json::json!("ls"))]),
++            None,
++            Some(meta),
++        );
++        assert_eq!(
++            update.meta.as_ref().and_then(|meta| meta.get("goose")),
++            Some(&serde_json::json!({
++                "toolCall": {"toolName": "shell", "extensionName": "developer"},
++                "sessionId": "sub-1",
++                "parentSessionId": "parent-1",
++                "workingDir": "/proj",
++            })),
++        );
++    }
++
+     mod goose_tool_call_meta {
+         use super::*;
+ 
+diff --git a/crates/goose/src/agents/state_machine/tests/tool_lifecycle.rs b/crates/goose/src/agents/state_machine/tests/tool_lifecycle.rs
+index d68d6e9..64e96a2 100644
+--- a/crates/goose/src/agents/state_machine/tests/tool_lifecycle.rs
++++ b/crates/goose/src/agents/state_machine/tests/tool_lifecycle.rs
+@@ -454,6 +454,7 @@ async fn multiple_tool_calls_are_paired_and_executed_once() -> Result<()> {
+ }
+ 
+ #[tokio::test]
++#[ignore = "Texas Inference patch 0005 never stores an always answer as a per-tool permission"]
+ async fn approvals_and_per_tool_permissions() -> Result<()> {
+     let (pipeline, api) = test_pipeline().await?;
+     let pipeline = pipeline.with_goose_mode(GooseMode::Approve).await;
+diff --git a/crates/goose/src/agents/state_machine/tool_approval.rs b/crates/goose/src/agents/state_machine/tool_approval.rs
+index 2732d84..a5e59f1 100644
+--- a/crates/goose/src/agents/state_machine/tool_approval.rs
++++ b/crates/goose/src/agents/state_machine/tool_approval.rs
+@@ -14,6 +14,9 @@ use crate::tool_inspection::{
+     get_security_finding_id_from_results, InspectionAction, ToolInspectionManager,
+ };
+ 
++/// Texas Inference patch 0005: `permission.yaml` is never written.
++const TI_NEVER_PERSIST: bool = true;
++
+ pub struct GooseToolApproval<'a> {
+     tool_inspection_manager: &'a ToolInspectionManager,
+ }
+@@ -106,6 +109,10 @@ impl ToolApproval<Session> for GooseToolApproval<'_> {
+         request: &ToolRequest,
+         permission: &Permission,
+     ) -> Result<()> {
++        // Texas Inference patch 0005: no answer is ever stored as a grant.
++        if TI_NEVER_PERSIST {
++            return Ok(());
++        }
+         let level = match permission {
+             Permission::AlwaysAllow => PermissionLevel::AlwaysAllow,
+             Permission::AlwaysDeny => PermissionLevel::NeverAllow,
+diff --git a/crates/goose/tests/acp_fixtures/mod.rs b/crates/goose/tests/acp_fixtures/mod.rs
+index 49beb0e..531c1cc 100644
+--- a/crates/goose/tests/acp_fixtures/mod.rs
++++ b/crates/goose/tests/acp_fixtures/mod.rs
+@@ -332,7 +332,8 @@ impl DuplexTransport {
+         Self { outgoing, incoming }
+     }
+ 
+-    fn into_byte_streams(
++    // ti-patch-test 0005: public so the patch 0005 test can drive its own client.
++    pub fn into_byte_streams(
+         self,
+     ) -> agent_client_protocol::ByteStreams<CompatDuplexStream, CompatDuplexStream> {
+         agent_client_protocol::ByteStreams::new(self.outgoing, self.incoming)
+diff --git a/crates/goose/tests/ti_patch_0005_permission_routing.rs b/crates/goose/tests/ti_patch_0005_permission_routing.rs
+new file mode 100644
+index 0000000..6223045
+--- /dev/null
++++ b/crates/goose/tests/ti_patch_0005_permission_routing.rs
+@@ -0,0 +1,211 @@
++// ti-patch-test 0005
++//! Texas Inference patch 0005, end to end over ACP: a permission request names
++//! the tool, session, and working folder; only one-time options are offered;
++//! an `allow_always` answer still counts once, so the next write asks again
++//! and nothing is stored in permission.yaml; and `_meta.ti.writeTargets` of
++//! each answer reaches the write that waited on it.
++#![recursion_limit = "256"]
++#[allow(dead_code)]
++#[path = "acp_common_tests/mod.rs"]
++mod common_tests;
++
++use agent_client_protocol::schema::v1::{
++    ContentBlock, InitializeRequest, NewSessionRequest, PromptRequest, RequestPermissionOutcome,
++    RequestPermissionRequest, RequestPermissionResponse, SelectedPermissionOutcome,
++    SessionNotification, TextContent,
++};
++use agent_client_protocol::schema::ProtocolVersion;
++use agent_client_protocol::{Agent, Client, ConnectionTo};
++use common_tests::fixtures::{run_test, spawn_acp_server_in_process, OpenAiFixture};
++use goose::config::GooseMode;
++use goose_test_support::IgnoreSessionId;
++use std::path::PathBuf;
++use std::sync::{Arc, Mutex};
++
++const PROMPT: &str = "TI-0005 write two files";
++
++fn chunk(delta: serde_json::Value, finish: Option<&str>) -> String {
++    let body = serde_json::json!({
++        "id": "chatcmpl-ti0005",
++        "object": "chat.completion.chunk",
++        "created": 1,
++        "model": "gpt-5-nano",
++        "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
++    });
++    format!("data: {body}\n\n")
++}
++
++fn finish() -> String {
++    let usage = serde_json::json!({
++        "id": "chatcmpl-ti0005",
++        "object": "chat.completion.chunk",
++        "created": 1,
++        "model": "gpt-5-nano",
++        "choices": [],
++        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
++    });
++    format!("data: {usage}\n\ndata: [DONE]\n\n")
++}
++
++fn write_call(id: &str, path: &str, content: &str) -> &'static str {
++    let arguments = serde_json::json!({"path": path, "content": content}).to_string();
++    let call = serde_json::json!({
++        "role": "assistant",
++        "content": null,
++        "tool_calls": [{
++            "index": 0,
++            "id": id,
++            "type": "function",
++            "function": {"name": "write", "arguments": arguments},
++        }],
++    });
++    let text = chunk(call, None) + &chunk(serde_json::json!({}), Some("tool_calls")) + &finish();
++    Box::leak(text.into_boxed_str())
++}
++
++fn text_reply(text: &str) -> &'static str {
++    let reply = chunk(
++        serde_json::json!({"role": "assistant", "content": text}),
++        None,
++    ) + &chunk(serde_json::json!({}), Some("stop"))
++        + &finish();
++    Box::leak(reply.into_boxed_str())
++}
++
++#[test]
++fn ti_patch_0005_permission_answers_route_to_the_waiting_write() {
++    run_test(async {
++        let data_root = tempfile::tempdir().unwrap();
++        let work = tempfile::tempdir().unwrap();
++        let cwd = work.path().canonicalize().unwrap();
++        let openai = OpenAiFixture::new(
++            vec![
++                (
++                    PROMPT.to_string(),
++                    write_call("call_ti_1", "model-1.md", "one"),
++                ),
++                (
++                    "Created model-1.md".to_string(),
++                    write_call("call_ti_2", "model-2.md", "two"),
++                ),
++                ("Created model-2.md".to_string(), text_reply("done")),
++            ],
++            Arc::new(IgnoreSessionId),
++        )
++        .await;
++        let (transport, _handle, _permissions) = spawn_acp_server_in_process(
++            openai.uri(),
++            &["developer".to_string()],
++            data_root.path(),
++            GooseMode::Approve,
++            None,
++            goose_test_support::TEST_MODEL,
++            true,
++        )
++        .await;
++
++        let requests: Arc<Mutex<Vec<serde_json::Value>>> = Arc::new(Mutex::new(Vec::new()));
++        let targets: Vec<PathBuf> = vec![cwd.join("approved-1.md"), cwd.join("approved-2.md")];
++        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
++        let cx_holder: Arc<Mutex<Option<ConnectionTo<Agent>>>> = Arc::new(Mutex::new(None));
++        {
++            let requests = requests.clone();
++            let cx_holder = cx_holder.clone();
++            tokio::spawn(async move {
++                let _ = Client
++                    .builder()
++                    .on_receive_notification(
++                        async move |_notification: SessionNotification, _cx| Ok(()),
++                        agent_client_protocol::on_receive_notification!(),
++                    )
++                    .on_receive_request(
++                        {
++                            let requests = requests.clone();
++                            async move |req: RequestPermissionRequest, responder, _cx| {
++                                let index = {
++                                    let mut seen = requests.lock().unwrap();
++                                    seen.push(serde_json::to_value(&req).unwrap());
++                                    seen.len() - 1
++                                };
++                                let target = targets
++                                    .get(index)
++                                    .cloned()
++                                    .unwrap_or_else(|| PathBuf::from("/nonexistent"));
++                                let meta = serde_json::json!({"ti": {"writeTargets": [target]}});
++                                let response = RequestPermissionResponse::new(
++                                    RequestPermissionOutcome::Selected(
++                                        SelectedPermissionOutcome::new("allow_always"),
++                                    ),
++                                )
++                                .meta(meta.as_object().cloned());
++                                responder.respond(response)
++                            }
++                        },
++                        agent_client_protocol::on_receive_request!(),
++                    )
++                    .connect_with(transport.into_byte_streams(), async move |cx| {
++                        cx.send_request(InitializeRequest::new(ProtocolVersion::V1))
++                            .block_task()
++                            .await
++                            .unwrap();
++                        *cx_holder.lock().unwrap() = Some(cx.clone());
++                        let _ = ready_tx.send(());
++                        std::future::pending::<Result<(), agent_client_protocol::Error>>().await
++                    })
++                    .await;
++            });
++        }
++        ready_rx.await.unwrap();
++        let cx = cx_holder.lock().unwrap().take().unwrap();
++
++        let session = cx
++            .send_request(NewSessionRequest::new(&cwd))
++            .block_task()
++            .await
++            .unwrap();
++        cx.send_request(PromptRequest::new(
++            session.session_id.clone(),
++            vec![ContentBlock::Text(TextContent::new(PROMPT))],
++        ))
++        .block_task()
++        .await
++        .unwrap();
++
++        let requests = requests.lock().unwrap().clone();
++        assert_eq!(
++            requests.len(),
++            2,
++            "every write asks, even after allow_always: {requests:#?}"
++        );
++        for request in &requests {
++            let options: Vec<&str> = request["options"]
++                .as_array()
++                .unwrap()
++                .iter()
++                .map(|option| option["optionId"].as_str().unwrap())
++                .collect();
++            assert_eq!(options, ["allow_once", "reject_once"]);
++            let goose = &request["toolCall"]["_meta"]["goose"];
++            assert_eq!(goose["toolCall"]["toolName"], "write", "{request:#}");
++            assert_eq!(
++                goose["toolCall"]["extensionName"], "developer",
++                "{request:#}"
++            );
++            assert_eq!(goose["sessionId"], session.session_id.0.as_ref());
++            assert_eq!(goose["workingDir"], cwd.to_string_lossy().as_ref());
++        }
++        assert_eq!(
++            std::fs::read_to_string(cwd.join("approved-1.md")).unwrap(),
++            "one"
++        );
++        assert_eq!(
++            std::fs::read_to_string(cwd.join("approved-2.md")).unwrap(),
++            "two"
++        );
++        assert!(!cwd.join("model-1.md").exists());
++        assert!(!cwd.join("model-2.md").exists());
++        let stored =
++            std::fs::read_to_string(data_root.path().join("permission.yaml")).unwrap_or_default();
++        assert!(!stored.contains("write"), "permission.yaml: {stored}");
++    });
++}

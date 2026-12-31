@@ -1,0 +1,86 @@
+# RustSec advisories accepted for the goose-acp tree. Each entry needs a reason
+# and an expiry date (YYYY-MM-DD). An expired entry is not applied, so the
+# advisory fails the build again until it is reviewed.
+#
+# [[accepted]]
+# id = "RUSTSEC-0000-0000"
+# reason = "Why the affected code path is not reachable in ti-agent."
+# expires = "2027-01-31"
+
+# goose-acp tree (all three targets).
+[[accepted]]
+id = "RUSTSEC-2024-0449"
+reason = "unsafe-libyaml is unmaintained (no known vulnerability). It parses Goose's own YAML (config, recipes) through serde_yaml. Replace at a Goose bump that drops serde_yaml."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0486"
+reason = "rustix 1.1.4 xattr functions are unsound with a zero-length buffer. Neither Goose nor agent-client-protocol calls the xattr functions. Fixed in rustix 1.1.6, picked up at the next Goose bump."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono is unmaintained (no known vulnerability) and has no safe upgrade. Goose, rmcp, and oauth2 use it for timestamps. Revisit when Goose moves to jiff or time."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0649"
+reason = "Goose c546eaa's pinned Cargo.lock uses serde_json prior to the RawValue from Map fix. ti-agent does not deserialize untrusted Map into RawValue. Picked up at the next Goose bump."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0650"
+reason = "Goose c546eaa's pinned Cargo.lock uses serde_json prior to the advisory fix. ti-agent does not expose the affected code path. Picked up at the next Goose bump."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0659"
+reason = "Goose c546eaa's pinned Cargo.lock uses serde_json 1.0.154 prior to the bool map-key error message fix. ti-agent does not deserialize bool map keys. Picked up at the next Goose bump."
+expires = "2027-02-28"
+
+# App workspace (Tauri Linux build tree, CI only: Linux is not shipped).
+[[accepted]]
+id = "RUSTSEC-2024-0370"
+reason = "proc-macro-error is unmaintained (no known vulnerability). It is a build-time proc macro in the GTK stack of the Linux Tauri build, which is used only for CI."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2024-0429"
+reason = "glib VariantStrIter is unsound. glib is in the Linux Tauri build only (webkit2gtk), which is never shipped, and the app does not iterate GVariant strings."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0370"
+reason = "zvariant is unmaintained (no known vulnerability). It is in the Linux D-Bus stack of the Tauri build tree only (CI, not shipped)."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0371"
+reason = "zbus_names is unmaintained (no known vulnerability). Linux D-Bus stack of the Tauri build tree only (CI, not shipped)."
+expires = "2027-02-28"
+
+[[accepted]]
+id = "RUSTSEC-2026-0372"
+reason = "zvariant_derive is unmaintained (no known vulnerability). Linux D-Bus stack of the Tauri build tree only (CI, not shipped)."
+expires = "2027-02-28"
+
+# Yanked crates (no advisory id), accepted at an exact version.
+[[accepted]]
+crate = "pin-project-lite@0.2.17"
+reason = "Pinned by Goose c546eaa's Cargo.lock. The yank has no advisory and no known defect that ti-agent reaches. Picked up at the next Goose bump."
+expires = "2027-02-28"
+
+[[accepted]]
+crate = "serde@1.0.229"
+reason = "Pinned by Goose c546eaa's Cargo.lock. The yank has no advisory and no known defect that ti-agent reaches. Picked up at the next Goose bump."
+expires = "2027-02-28"
+
+[[accepted]]
+crate = "serde_core@1.0.229"
+reason = "Pinned by Goose c546eaa's Cargo.lock. The yank has no advisory and no known defect that ti-agent reaches. Picked up at the next Goose bump."
+expires = "2027-02-28"
+
+[[accepted]]
+crate = "serde_derive@1.0.229"
+reason = "Pinned by Goose c546eaa's Cargo.lock. The yank has no advisory and no known defect that ti-agent reaches. Picked up at the next Goose bump."
+expires = "2027-02-28"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "permission-yaml-skip"
+spec = "IT-15"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/harness/supervisor.rs"
+fault = "permission.yaml is not checked before a launch or a session (IT-15 repeats this break end to end in step 6)."
+test = "harness::supervisor::tests::tampered_permission_file_blocks_the_launch"
+command = "cargo test -p ti-core --features breaks --lib -- --exact harness::supervisor::tests::tampered_permission_file_blocks_the_launch"

@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "shellcheck-rg-escape-flags"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/shellcheck.rs"
+fault = "`rg` symlink-follow and hidden/unrestricted flags are auto-allowed."
+test = "shellcheck::tests::rg_follow_and_hidden_flags_ask"
+command = "cargo test -p ti-core --features breaks --lib -- --exact shellcheck::tests::rg_follow_and_hidden_flags_ask"

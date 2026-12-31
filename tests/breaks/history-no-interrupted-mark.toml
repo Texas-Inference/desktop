@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "history-no-interrupted-mark"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/history.rs"
+fault = "Restore leaves a turn cut off by a quit open instead of interrupted."
+test = "app::history::tests::a_turn_cut_off_by_a_quit_replays_as_interrupted"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::history::tests::a_turn_cut_off_by_a_quit_replays_as_interrupted"

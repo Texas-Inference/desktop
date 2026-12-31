@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-oauth-complete"
+description = "Enables the oauth_complete command without any pre-configured scope."
+commands.allow = ["oauth_complete"]
+
+[[permission]]
+identifier = "deny-oauth-complete"
+description = "Denies the oauth_complete command without any pre-configured scope."
+commands.deny = ["oauth_complete"]

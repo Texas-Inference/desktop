@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "pathguard-malformed-html-percent"
+spec = "UT-01"
+kind = "fault_point"
+fault_point = "crates/ti-pathguard/src/zones.rs"
+fault = "Malformed HTML `=` attributes and invalid-UTF-8 percent escapes bypass remote-image detection."
+test = "tests::malformed_html_and_invalid_utf8_percent_url_are_sensitive"
+command = "cargo test -p ti-pathguard --features breaks --lib -- --exact tests::malformed_html_and_invalid_utf8_percent_url_are_sensitive"

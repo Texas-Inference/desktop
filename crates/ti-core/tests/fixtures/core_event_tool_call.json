@@ -1,0 +1,13 @@
+{
+  "type": "tool_call",
+  "chatId": "01JDXK3ZQ8R6V2Y5T7N9M4P1BC",
+  "call": {
+    "id": "call_write_7",
+    "tool": "write",
+    "extension": "developer",
+    "category": "file",
+    "args": { "path": "docs/plan.md", "content": "# Plan\n" },
+    "sessionId": "sess_sub_1",
+    "parentId": "call_delegate_1"
+  }
+}

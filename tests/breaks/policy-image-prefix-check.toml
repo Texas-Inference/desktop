@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "policy-image-prefix-check"
+spec = "UT-02"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/policy.rs"
+fault = "read_image checks a text prefix instead of parsing like Goose, so a file: URL or a leading blank passes."
+test = "policy::tests::read_image_sources_parse_like_goose"
+command = "cargo test -p ti-core --features breaks --lib -- --exact policy::tests::read_image_sources_parse_like_goose"

@@ -1,0 +1,27 @@
+# cargo-about config for the goose-acp dependency tree (spec section 8.2
+# step 5). Same allowlist as deny.toml: any other license fails the build.
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "MPL-2.0",
+  "CC0-1.0",
+  "0BSD",
+  "BSL-1.0",
+  "Unlicense",
+]
+ignore-dev-dependencies = true
+ignore-build-dependencies = false
+
+# Per-crate exceptions outside the allowlist (deviation recorded in
+# docs/plan/step-03-harness.md). Both are permissive and need no change to
+# how ti-agent is shipped.
+[webpki-roots]
+accepted = ["CDLA-Permissive-2.0"]
+
+[borrow-or-share]
+accepted = ["MIT-0"]

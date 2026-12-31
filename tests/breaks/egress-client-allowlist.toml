@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "egress-client-allowlist"
+spec = "UT-07"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/egress/client.rs"
+fault = "EgressClient allows any host."
+test = "egress::client::tests::refuses_hosts_outside_the_allowlist"
+command = "cargo test -p ti-core --features breaks --lib -- --exact egress::client::tests::refuses_hosts_outside_the_allowlist"

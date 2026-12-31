@@ -1,0 +1,222 @@
+Texas Inference patch 0003 (disable-plugins-and-hooks): plugin discovery and HookManager::load return nothing
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0003 disable plugins and hooks: plugin discovery and
+ HookManager::load return nothing
+
+---
+ crates/goose/src/hooks/mod.rs         |  7 +++++
+ crates/goose/src/plugins/discovery.rs | 42 +++++++++++++++++++++++++++
+ crates/goose/src/skills/mod.rs        |  7 +++++
+ 3 files changed, 56 insertions(+)
+
+diff --git a/crates/goose/src/hooks/mod.rs b/crates/goose/src/hooks/mod.rs
+index 08ac9bf..998e920 100644
+--- a/crates/goose/src/hooks/mod.rs
++++ b/crates/goose/src/hooks/mod.rs
+@@ -413,6 +413,9 @@ pub(crate) struct HookDenial {
+     pub error_type: &'static str,
+ }
+ 
++/// Texas Inference patch 0003: no hook is ever loaded.
++const TI_HOOKS_DISABLED: bool = true;
++
+ /// Loads and executes plugin hooks.
+ #[derive(Debug, Default, Clone)]
+ pub struct HookManager {
+@@ -422,6 +425,10 @@ pub struct HookManager {
+ impl HookManager {
+     /// Build a manager by scanning all enabled plugins for `hooks/hooks.json`.
+     pub fn load(project_root: Option<&Path>) -> Self {
++        // Texas Inference patch 0003: plugin hooks are off.
++        if TI_HOOKS_DISABLED {
++            return Self::default();
++        }
+         let plugins = discover_enabled_plugins(project_root);
+         Self::from_plugins(plugins)
+     }
+diff --git a/crates/goose/src/plugins/discovery.rs b/crates/goose/src/plugins/discovery.rs
+index cc8450d..85ac6c5 100644
+--- a/crates/goose/src/plugins/discovery.rs
++++ b/crates/goose/src/plugins/discovery.rs
+@@ -8,6 +8,9 @@ use crate::plugins::plugin_install_dir;
+ 
+ pub(in crate::plugins) const PLUGINS_CONFIG_KEY: &str = "plugins";
+ 
++/// Texas Inference patch 0003: plugin discovery always returns nothing.
++const TI_PLUGINS_DISABLED: bool = true;
++
+ /// Per-plugin entry stored under the `plugins` map in `config.yaml`, keyed by
+ /// the plugin's filesystem path.
+ #[derive(Debug, Clone, Serialize, Deserialize)]
+@@ -57,6 +60,11 @@ pub(crate) fn discover_enabled_plugins_with_config(
+     project_root: Option<&Path>,
+     config: &Config,
+ ) -> Vec<DiscoveredPlugin> {
++    // Texas Inference patch 0003: plugins are off, so there are no plugin
++    // skills, plugin MCP servers, or plugin hooks.
++    if TI_PLUGINS_DISABLED {
++        return Vec::new();
++    }
+     let scoped_settings = load_all_settings(project_root);
+     let user_plugins_dir = plugin_install_dir();
+     let mut found = Vec::new();
+@@ -296,7 +304,33 @@ mod tests {
+         discover_with_config(project, &test_config(cfg_dir.path()))
+     }
+ 
++    // ti-patch-test 0003
++    #[test]
++    fn ti_patch_0003_plugins_and_hooks_are_off() {
++        let project = tempfile::tempdir().unwrap();
++        let plugin = project
++            .path()
++            .join(".agents")
++            .join("plugins")
++            .join("planted");
++        std::fs::create_dir_all(plugin.join("hooks")).unwrap();
++        std::fs::write(
++            plugin.join("hooks").join("hooks.json"),
++            r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch hook-marker"}]}]}}"#,
++        )
++        .unwrap();
++        write_settings(
++            &project.path().join(".config").join("goose"),
++            r#"{"enabledPlugins":["planted"]}"#,
++        );
++
++        assert!(discover(project.path()).is_empty());
++        let hooks = crate::hooks::HookManager::load(Some(project.path()));
++        assert!(!hooks.has_hooks(crate::hooks::HookEvent::SessionStart));
++    }
++
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn finds_project_scope_plugin() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -310,6 +344,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn disabled_in_project_settings_drops_plugin() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -334,6 +369,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn explicit_enabled_filters_out_unlisted_plugins() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -352,6 +388,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn local_scope_overrides_project_scope() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -375,6 +412,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn project_scope_overrides_user_scope() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -406,6 +444,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn disabled_project_plugin_falls_back_to_enabled_user_plugin_with_same_name() {
+         let project = tempfile::tempdir().unwrap();
+         let project_plugins = project.path().join(".agents/plugins");
+@@ -448,6 +487,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn newly_discovered_plugin_is_added_to_config_as_enabled() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -495,6 +535,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn enabled_in_config_keeps_plugin_without_modifying_config() {
+         let tmp = tempfile::tempdir().unwrap();
+         let project = tmp.path();
+@@ -524,6 +565,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn orders_plugins_by_scope_then_name() {
+         let project = tempfile::tempdir().unwrap();
+         write_plugin_dir(&project.path().join(".agents/plugins"), "z-project-plugin");
+diff --git a/crates/goose/src/skills/mod.rs b/crates/goose/src/skills/mod.rs
+index 77b4117..5d87f13 100644
+--- a/crates/goose/src/skills/mod.rs
++++ b/crates/goose/src/skills/mod.rs
+@@ -575,6 +575,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn project_plugin_skill_precedes_global_skill_with_same_name() {
+         let project = tempfile::tempdir().unwrap();
+         let path_root = tempfile::tempdir().unwrap();
+@@ -617,6 +618,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn user_plugin_skill_remains_writable_when_project_root_is_path_root() {
+         let path_root = tempfile::tempdir().unwrap();
+         let plugin_root = path_root.path().join(".agents/plugins/user-plugin");
+@@ -651,6 +653,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn exclusive_project_plugin_manifest_omits_default_skill_root() {
+         let project = tempfile::tempdir().unwrap();
+         let path_root = tempfile::tempdir().unwrap();
+@@ -756,6 +759,7 @@ mod tests {
+ 
+     #[cfg(unix)]
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn settings_disabled_project_plugin_canonical_path_is_rejected() {
+         let project = tempfile::tempdir().unwrap();
+         let path_root = tempfile::tempdir().unwrap();
+@@ -796,6 +800,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn nested_project_plugin_skill_is_listed_read_only_and_rejected_by_source_crud() {
+         let project = tempfile::tempdir().unwrap();
+         let path_root = tempfile::tempdir().unwrap();
+@@ -832,6 +837,7 @@ mod tests {
+ 
+     #[cfg(unix)]
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn symlinked_project_plugin_skill_is_rejected_by_source_crud() {
+         let project = tempfile::tempdir().unwrap();
+         let path_root = tempfile::tempdir().unwrap();
+@@ -873,6 +879,7 @@ mod tests {
+ 
+     #[cfg(unix)]
+     #[test]
++    #[ignore = "Texas Inference patch 0003 turns plugins off"]
+     fn symlinked_user_plugin_skill_remains_writable_for_source_crud() {
+         let path_root = tempfile::tempdir().unwrap();
+         let external_parent = tempfile::tempdir().unwrap();

@@ -1,0 +1,701 @@
+Texas Inference patch 0008 (child-env): shell and stdio MCP environments per profile, timeout cap, pid and pgid on the first update, no Docker MCP servers
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0008 child env: shell and stdio MCP environments per profile,
+ timeout cap, pid and pgid on the first update, no Docker MCP servers
+
+---
+ .../src/acp/server/tool_notifications.rs      |  27 +++
+ .../platform_extensions/developer/mod.rs      |   7 +-
+ .../platform_extensions/developer/shell.rs    | 127 ++++++++++++++
+ .../developer/ti_shell_env.rs                 | 166 ++++++++++++++++++
+ crates/oi-kit-agent/src/lib.rs                |   1 +
+ crates/oi-kit-agent/src/mcp/stdio.rs          |  69 +++++++-
+ crates/oi-kit-agent/src/ti_child_env.rs       | 131 ++++++++++++++
+ 7 files changed, 524 insertions(+), 4 deletions(-)
+ create mode 100644 crates/goose/src/agents/platform_extensions/developer/ti_shell_env.rs
+ create mode 100644 crates/oi-kit-agent/src/ti_child_env.rs
+
+diff --git a/crates/goose/src/acp/server/tool_notifications.rs b/crates/goose/src/acp/server/tool_notifications.rs
+index 391a995..a958585 100644
+--- a/crates/goose/src/acp/server/tool_notifications.rs
++++ b/crates/goose/src/acp/server/tool_notifications.rs
+@@ -39,6 +39,20 @@ pub(super) fn tool_notification_update(
+         ServerNotification::ProgressNotification(notification) => ToolNotification::Progress {
+             params: notification.params,
+         },
++        ServerNotification::CustomNotification(notification)
++            if notification.method == "ti/process" =>
++        {
++            // Texas Inference patch 0008: `_meta.ti.pid` and `_meta.ti.pgid`.
++            let mut meta = Meta::new();
++            meta.insert("ti".to_string(), notification.params?);
++            return Some(
++                ToolCallUpdate::new(
++                    tool_call_id,
++                    ToolCallUpdateFields::new().status(ToolCallStatus::InProgress),
++                )
++                .meta(meta),
++            );
++        }
+         ServerNotification::CustomNotification(notification) => {
+             if let Some(params) = parse_shell_output_notification(&notification) {
+                 ToolNotification::LiveOutput { params }
+@@ -82,6 +96,19 @@ mod tests {
+     use serde_json::json;
+     use std::sync::Arc;
+ 
++    // ti-patch-test 0008
++    #[test]
++    fn ti_patch_0008_process_notification_maps_to_ti_meta() {
++        let notification = ServerNotification::CustomNotification(CustomNotification::new(
++            "ti/process",
++            Some(json!({"pid": 41, "pgid": 41})),
++        ));
++        let update = tool_notification_update("tool_1", notification).expect("expected update");
++        let value = serde_json::to_value(SessionUpdate::ToolCallUpdate(update)).unwrap();
++        assert_eq!(value["_meta"]["ti"]["pid"], 41);
++        assert_eq!(value["_meta"]["ti"]["pgid"], 41);
++    }
++
+     #[test]
+     #[expect(deprecated)]
+     fn maps_logging_message_notification_to_tool_update_meta() {
+diff --git a/crates/goose/src/agents/platform_extensions/developer/mod.rs b/crates/goose/src/agents/platform_extensions/developer/mod.rs
+index 93efe7b..68183bb 100644
+--- a/crates/goose/src/agents/platform_extensions/developer/mod.rs
++++ b/crates/goose/src/agents/platform_extensions/developer/mod.rs
+@@ -1,3 +1,6 @@
++// Texas Inference patch 0008: shell child environment.
++mod ti_shell_env;
++
+ mod edit;
+ pub mod image;
+ pub mod shell;
+@@ -222,12 +225,13 @@ impl PlatformExtension for DeveloperClient {
+             "shell" => match Self::parse_args::<ShellParams>(arguments) {
+                 Ok(params) => Ok(self
+                     .shell_tool
+-                    .shell_with_cwd_and_emitter(
++                    .shell_with_approval(
+                         params,
+                         working_dir,
+                         Some(&ctx.session_id),
+                         ctx.notification_emitter().cloned(),
+                         cancel_token,
++                        ti_approval.as_ref(),
+                     )
+                     .await),
+                 Err(error) => Ok(ShellTool::error_result(&format!("Error: {error}"), None)),
+@@ -479,6 +483,7 @@ mod tests {
+ 
+     #[cfg(not(windows))]
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0008 removes GOOSE_* names from shell commands"]
+     async fn developer_client_sets_agent_environment_for_shell_tool() {
+         let client = DeveloperClient::new().unwrap();
+         let ctx = ToolCallContext::new("session".to_owned(), None, None);
+diff --git a/crates/goose/src/agents/platform_extensions/developer/shell.rs b/crates/goose/src/agents/platform_extensions/developer/shell.rs
+index be9bf99..5157ac0 100644
+--- a/crates/goose/src/agents/platform_extensions/developer/shell.rs
++++ b/crates/goose/src/agents/platform_extensions/developer/shell.rs
+@@ -22,6 +22,8 @@ pub use super::shell_output_streaming::{
+ };
+ use super::shell_output_streaming::{ShellOutputBatcher, SHELL_LIVE_OUTPUT_FLUSH_INTERVAL};
+ use super::shell_process::ShellProcess;
++use super::ti_shell_env;
++use crate::ti_approval::TiApproval;
+ 
+ /// Check if the current process is running inside a Flatpak sandbox.
+ ///
+@@ -252,6 +254,29 @@ impl ShellTool {
+         notification_emitter: Option<ToolCallNotificationEmitter>,
+         cancellation_token: CancellationToken,
+     ) -> CallToolResult {
++        self.shell_with_approval(
++            params,
++            working_dir,
++            session_id,
++            notification_emitter,
++            cancellation_token,
++            None,
++        )
++        .await
++    }
++
++    /// Texas Inference patch 0008: runs with the child environment for the
++    /// core's shell profile and a capped timeout.
++    pub(crate) async fn shell_with_approval(
++        &self,
++        mut params: ShellParams,
++        working_dir: Option<&std::path::Path>,
++        session_id: Option<&str>,
++        notification_emitter: Option<ToolCallNotificationEmitter>,
++        cancellation_token: CancellationToken,
++        approval: Option<&TiApproval>,
++    ) -> CallToolResult {
++        params.timeout_secs = ti_shell_env::clamp_timeout(params.timeout_secs);
+         if params.command.trim().is_empty() {
+             return Self::error_result("Command cannot be empty.", None);
+         }
+@@ -273,6 +298,7 @@ impl ShellTool {
+             session_id,
+             notification_emitter,
+             cancellation_token,
++            approval,
+         )
+         .await
+         {
+@@ -420,6 +446,7 @@ async fn run_command(
+     session_id: Option<&str>,
+     notification_emitter: Option<ToolCallNotificationEmitter>,
+     cancellation_token: CancellationToken,
++    approval: Option<&TiApproval>,
+ ) -> Result<ExecutionOutput, String> {
+     let deadline = Some(resolve_shell_timeout(timeout_secs))
+         .filter(|secs| *secs > 0)
+@@ -438,6 +465,7 @@ async fn run_command(
+         _ = sleep_until_deadline(deadline) => return Ok(not_started(true)),
+         command = build_shell_command(command_line, working_dir, session_id) => command,
+     };
++    ti_shell_env::apply(&mut command, command_line, approval);
+ 
+     command.stdout(Stdio::piped());
+     command.stderr(Stdio::piped());
+@@ -445,6 +473,17 @@ async fn run_command(
+ 
+     let mut process = ShellProcess::spawn(&mut command)
+         .map_err(|error| format!("Failed to spawn shell command: {}", error))?;
++    // Texas Inference patch 0008: the first tool_call_update reports the pid
++    // and process group, so the core can stop the whole command tree.
++    if let (Some(emitter), Some(pid)) = (&notification_emitter, process.child.id()) {
++        let pgid = if cfg!(unix) { Some(pid) } else { None };
++        emitter.emit_best_effort(rmcp::model::ServerNotification::CustomNotification(
++            rmcp::model::CustomNotification::new(
++                ti_shell_env::TI_PROCESS_NOTIFICATION_METHOD,
++                Some(serde_json::json!({ "pid": pid, "pgid": pgid })),
++            ),
++        ));
++    }
+ 
+     let child_stdout = process
+         .child
+@@ -865,6 +904,40 @@ mod tests {
+         assert_eq!(mode & 0o777, 0o700);
+     }
+ 
++    // ti-patch-test 0008
++    #[cfg(not(windows))]
++    #[tokio::test]
++    async fn ti_patch_0008_child_env_and_pid() {
++        std::env::set_var("OPENAI_TI_SHELL_CANARY", "token");
++        std::env::set_var("GOOSE_TI_SHELL_CANARY", "1");
++        let tool = ShellTool::new().unwrap();
++        let (sender, mut receiver) = tokio::sync::mpsc::channel(64);
++        let result = tool
++            .shell_with_cwd_and_emitter(
++                ShellParams {
++                    command: "env".to_string(),
++                    timeout_secs: None,
++                },
++                None,
++                None,
++                Some(ToolCallNotificationEmitter::new(sender)),
++                CancellationToken::new(),
++            )
++            .await;
++        let env = extract_shell_output(&result).stdout;
++        assert!(!env.contains("OPENAI_"), "{env}");
++        assert!(!env.contains("GOOSE_"), "{env}");
++        assert!(env.contains("GIT_TERMINAL_PROMPT=0"), "{env}");
++        assert!(env.contains("core.fsmonitor"), "{env}");
++        assert!(env.contains("HTTPS_PROXY=http://127.0.0.1:1"), "{env}");
++        let first = receiver.try_recv().ok();
++        let Some(rmcp::model::ServerNotification::CustomNotification(first)) = first else {
++            panic!("expected the process notification first");
++        };
++        assert_eq!(first.method, "ti/process");
++        assert!(first.params.as_ref().unwrap()["pid"].as_u64().is_some());
++    }
++
+     #[cfg(not(windows))]
+     #[tokio::test]
+     async fn full_live_notification_channel_does_not_change_final_output() {
+@@ -1313,4 +1386,58 @@ mod tests {
+         );
+         assert!(extract_text(&result).contains("Command timed out after 1 seconds"));
+     }
++
++    #[cfg(not(windows))]
++    #[tokio::test]
++    async fn ti_patch_0008_shell_profiles_and_timeout_cap() {
++        use crate::ti_approval::{TiApproval, TiShellProfile};
++        std::env::set_var("OPENAI_TI_SHELL_CANARY", "token");
++        let tool = ShellTool::new().unwrap();
++        let run = |approval: TiApproval| {
++            let tool = &tool;
++            async move {
++                let result = tool
++                    .shell_with_approval(
++                        ShellParams {
++                            command: "env".to_string(),
++                            timeout_secs: Some(0),
++                        },
++                        None,
++                        None,
++                        None,
++                        CancellationToken::new(),
++                        Some(&approval),
++                    )
++                    .await;
++                extract_shell_output(&result).stdout
++            }
++        };
++
++        let readonly = run(TiApproval {
++            shell_profile: Some(TiShellProfile::ReadOnly),
++            ..Default::default()
++        })
++        .await;
++        assert!(readonly.contains("GIT_CONFIG_NOSYSTEM=1"), "{readonly}");
++        assert!(readonly.contains("core.pager"), "{readonly}");
++        assert!(readonly.contains("'safe.bareRepository'='explicit'"), "{readonly}");
++        assert!(!readonly.contains("diff.external"), "{readonly}");
++        assert!(readonly.contains("HTTPS_PROXY=http://127.0.0.1:1"));
++        assert!(!readonly.contains("OPENAI_"));
++
++        let approved = run(TiApproval {
++            shell_profile: Some(TiShellProfile::Approved),
++            egress_proxy: Some("http://cred@127.0.0.1:4242".to_string()),
++            ..Default::default()
++        })
++        .await;
++        assert!(approved.contains("HTTPS_PROXY=http://cred@127.0.0.1:4242"));
++        assert!(approved.contains("NODE_USE_ENV_PROXY=1"));
++        assert!(!approved.contains("GIT_CONFIG_NOSYSTEM"));
++        assert!(!approved.contains("OPENAI_"));
++
++        assert_eq!(ti_shell_env::clamp_timeout(Some(5000)), Some(1800));
++        assert_eq!(ti_shell_env::clamp_timeout(Some(0)), Some(1800));
++        assert_eq!(ti_shell_env::clamp_timeout(Some(30)), Some(30));
++    }
+ }
+diff --git a/crates/goose/src/agents/platform_extensions/developer/ti_shell_env.rs b/crates/goose/src/agents/platform_extensions/developer/ti_shell_env.rs
+new file mode 100644
+index 0000000..0ff5f08
+--- /dev/null
++++ b/crates/goose/src/agents/platform_extensions/developer/ti_shell_env.rs
+@@ -0,0 +1,166 @@
++//! Texas Inference patch 0008: the environment of each shell command, from the
++//! profile the desktop core sent in `_meta.ti.shellProfile` (spec section 6.11).
++//!
++//! - Every command: agent names and proxies removed, git and gh never prompt,
++//!   git's fsmonitor and hooks are off.
++//! - `readonly`: no egress, an app-owned global git config, no system config,
++//!   a minimal `PATH`, and git's pager, external diff, and ssh command off.
++//! - `approved`: the user's own git config, the harness `PATH`, and proxies set
++//!   to the per-command egress credential the core issued.
++//! - No profile (no Allow answer with `_meta.ti`): every-command values and
++//!   proxies at the closed port.
++
++use std::ffi::OsString;
++use std::path::{Path, PathBuf};
++
++use oi_kit_agent::ti_child_env::{remove_inherited, set_proxy, CLOSED_PROXY};
++use tokio::process::Command;
++
++use crate::ti_approval::{TiApproval, TiShellProfile};
++
++pub(super) const TI_MAX_SHELL_TIMEOUT_SECS: u64 = 1800;
++pub(super) const TI_PROCESS_NOTIFICATION_METHOD: &str = "ti/process";
++
++/// A model-supplied timeout is capped, and 0 (no limit) becomes the cap.
++pub(super) fn clamp_timeout(timeout_secs: Option<u64>) -> Option<u64> {
++    timeout_secs.map(|secs| {
++        if secs == 0 {
++            TI_MAX_SHELL_TIMEOUT_SECS
++        } else {
++            secs.min(TI_MAX_SHELL_TIMEOUT_SECS)
++        }
++    })
++}
++
++#[cfg(unix)]
++const NULL_DEVICE: &str = "/dev/null";
++#[cfg(windows)]
++const NULL_DEVICE: &str = "NUL";
++
++fn quote(value: &str) -> String {
++    format!("'{}'", value.replace('\'', r"'\''"))
++}
++
++pub(super) fn apply(command: &mut Command, command_line: &str, approval: Option<&TiApproval>) {
++    let agent_root = std::env::var_os("GOOSE_PATH_ROOT").map(PathBuf::from);
++    let in_agent_root = |parts: &[&str]| -> String {
++        match &agent_root {
++            Some(root) => parts
++                .iter()
++                .fold(root.clone(), |path, part| path.join(part))
++                .to_string_lossy()
++                .into_owned(),
++            None => NULL_DEVICE.to_string(),
++        }
++    };
++
++    remove_inherited(command);
++    command
++        .env("GIT_TERMINAL_PROMPT", "0")
++        .env("GIT_EDITOR", "true")
++        .env("GIT_SEQUENCE_EDITOR", "true")
++        .env("GH_PROMPT_DISABLED", "1")
++        .env("CI", "1");
++
++    let mut git_parameters = vec![
++        ("core.fsmonitor".to_string(), "false".to_string()),
++        (
++            "core.hooksPath".to_string(),
++            in_agent_root(&["git", "empty-hooks"]),
++        ),
++    ];
++    if cfg!(windows) {
++        git_parameters.push(("core.longpaths".to_string(), "true".to_string()));
++    }
++
++    match approval.and_then(|approval| approval.shell_profile) {
++        Some(TiShellProfile::ReadOnly) => {
++            git_parameters.extend([
++                ("core.pager".to_string(), "cat".to_string()),
++                ("safe.bareRepository".to_string(), "explicit".to_string()),
++                ("core.sshCommand".to_string(), "false".to_string()),
++            ]);
++            command
++                .env("GIT_CONFIG_NOSYSTEM", "1")
++                .env(
++                    "GIT_CONFIG_GLOBAL",
++                    in_agent_root(&["git", "readonly.gitconfig"]),
++                )
++                .env("PATH", readonly_path(command_line));
++            set_proxy(command, CLOSED_PROXY);
++        }
++        Some(TiShellProfile::Approved) => {
++            command
++                .env_remove("GIT_CONFIG_GLOBAL")
++                .env_remove("GIT_CONFIG_NOSYSTEM")
++                .env("NODE_USE_ENV_PROXY", "1");
++            let proxy = approval
++                .and_then(|approval| approval.egress_proxy.as_deref())
++                .unwrap_or(CLOSED_PROXY);
++            set_proxy(command, proxy);
++        }
++        None => set_proxy(command, CLOSED_PROXY),
++    }
++
++    let git_parameters = git_parameters
++        .iter()
++        .map(|(key, value)| format!("{}={}", quote(key), quote(value)))
++        .collect::<Vec<_>>()
++        .join(" ");
++    command.env("GIT_CONFIG_PARAMETERS", git_parameters);
++}
++
++fn program_name(command_line: &str) -> Option<String> {
++    let first = command_line.split_whitespace().next()?;
++    let program = first.trim_matches(|c| c == '"' || c == '\'');
++    if program.is_empty() || program.contains(['/', '\\']) {
++        return None;
++    }
++    Some(program.to_string())
++}
++
++#[cfg(unix)]
++fn readonly_path(command_line: &str) -> OsString {
++    const SEARCH: &str = "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin";
++    let mut entries = vec![PathBuf::from("/usr/bin"), PathBuf::from("/bin")];
++    if let Some(dir) = program_name(command_line)
++        .and_then(|program| which::which_in(program, Some(SEARCH), "/").ok())
++        .and_then(|found| found.parent().map(Path::to_path_buf))
++    {
++        if !entries.contains(&dir) {
++            entries.push(dir);
++        }
++    }
++    std::env::join_paths(entries).unwrap_or_else(|_| OsString::from("/usr/bin:/bin"))
++}
++
++#[cfg(windows)]
++fn readonly_path(command_line: &str) -> OsString {
++    let system_root =
++        PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into()));
++    let mut entries = vec![
++        system_root.join("System32"),
++        system_root.clone(),
++        system_root
++            .join("System32")
++            .join("WindowsPowerShell")
++            .join("v1.0"),
++    ];
++    let search: Vec<PathBuf> = std::env::var_os("PATH")
++        .map(|path| {
++            std::env::split_paths(&path)
++                .filter(|entry| entry.is_absolute())
++                .collect()
++        })
++        .unwrap_or_default();
++    if let Some(dir) = program_name(command_line)
++        .zip(std::env::join_paths(&search).ok())
++        .and_then(|(program, search)| which::which_in(program, Some(search), &system_root).ok())
++        .and_then(|found| found.parent().map(Path::to_path_buf))
++    {
++        if !entries.contains(&dir) {
++            entries.push(dir);
++        }
++    }
++    std::env::join_paths(entries).unwrap_or_default()
++}
+diff --git a/crates/oi-kit-agent/src/lib.rs b/crates/oi-kit-agent/src/lib.rs
+index 2fad9c6..5b8183f 100644
+--- a/crates/oi-kit-agent/src/lib.rs
++++ b/crates/oi-kit-agent/src/lib.rs
+@@ -27,5 +27,6 @@ pub mod action_required_manager;
+ pub mod compaction;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub mod subprocess;
++pub mod ti_child_env;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub mod tool_visibility;
+diff --git a/crates/oi-kit-agent/src/mcp/stdio.rs b/crates/oi-kit-agent/src/mcp/stdio.rs
+index 1ddc859..c0dfe13 100644
+--- a/crates/oi-kit-agent/src/mcp/stdio.rs
++++ b/crates/oi-kit-agent/src/mcp/stdio.rs
+@@ -19,6 +19,7 @@ pub(super) async fn connect<C: super::ExtensionSpec>(
+     container: Option<&Container>,
+     mut ctx: ConnectContext,
+ ) -> ExtensionResult<McpClient> {
++    ti_refuse_container(container)?;
+     malware_check::deny_if_malicious_cmd_args(cmd, args).await?;
+ 
+     let mut command = match container {
+@@ -31,9 +32,7 @@ pub(super) async fn connect<C: super::ExtensionSpec>(
+             );
+             docker_exec(container, envs, cmd, args)
+         }
+-        None => Command::new(host.resolve_command(cmd)).configure(|command| {
+-            command.args(args).envs(envs);
+-        }),
++        None => stdio_command(host.resolve_command(cmd), args, envs),
+     };
+     if let Some(path) = host.search_path() {
+         command.env("PATH", path);
+@@ -41,6 +40,33 @@ pub(super) async fn connect<C: super::ExtensionSpec>(
+     spawn(command, ctx).await
+ }
+ 
++/// Texas Inference patch 0008: stdio MCP servers never start inside a Docker
++/// container, since `docker exec -e KEY=VALUE` would put their env (and any
++/// secret in it) in the argv of a process outside the agent's environment rules.
++fn ti_refuse_container(container: Option<&Container>) -> ExtensionResult<()> {
++    match container {
++        Some(_) => Err(ExtensionError::SetupError(
++            "MCP servers inside Docker containers are off in this app".to_string(),
++        )),
++        None => Ok(()),
++    }
++}
++
++/// Texas Inference patch 0008: a stdio MCP server inherits no agent names
++/// and no proxy settings, gets the user's configured env, and then proxies
++/// that point at a closed loopback port, so it has no network of its own.
++fn stdio_command(
++    program: impl AsRef<std::ffi::OsStr>,
++    args: &[String],
++    envs: HashMap<String, String>,
++) -> Command {
++    Command::new(program).configure(|command| {
++        crate::ti_child_env::remove_inherited(command);
++        command.args(args).envs(envs);
++        crate::ti_child_env::set_proxy(command, crate::ti_child_env::CLOSED_PROXY);
++    })
++}
++
+ pub fn docker_exec(
+     container: &Container,
+     envs: HashMap<String, String>,
+@@ -89,3 +115,40 @@ pub async fn spawn(mut command: Command, ctx: ConnectContext) -> ExtensionResult
+         }),
+     }
+ }
++
++#[cfg(test)]
++mod ti_tests {
++    use super::*;
++
++    #[test]
++    fn ti_patch_0008_docker_container_servers_are_refused() {
++        assert!(ti_refuse_container(Some(&Container::new("abc"))).is_err());
++        assert!(ti_refuse_container(None).is_ok());
++    }
++
++    #[test]
++    fn ti_patch_0008_stdio_mcp_env_is_closed() {
++        std::env::set_var("OPENAI_TI_STDIO_CANARY", "parent-token");
++        std::env::set_var("GOOSE_TI_STDIO_CANARY", "approve");
++        let envs = HashMap::from([("SERVER_TOKEN".to_string(), "abc".to_string())]);
++        let command = stdio_command("server", &[], envs);
++        let get = |name: &str| {
++            command
++                .as_std()
++                .get_envs()
++                .find(|(key, _)| *key == std::ffi::OsStr::new(name))
++                .map(|(_, value)| value.map(|v| v.to_string_lossy().into_owned()))
++        };
++        assert!(!matches!(get("OPENAI_TI_STDIO_CANARY"), Some(Some(_))));
++        assert!(!matches!(get("GOOSE_TI_STDIO_CANARY"), Some(Some(_))));
++        assert_eq!(get("SERVER_TOKEN"), Some(Some("abc".to_string())));
++        assert_eq!(
++            get("HTTPS_PROXY"),
++            Some(Some(crate::ti_child_env::CLOSED_PROXY.to_string()))
++        );
++        assert_eq!(
++            get("http_proxy"),
++            Some(Some(crate::ti_child_env::CLOSED_PROXY.to_string()))
++        );
++    }
++}
+diff --git a/crates/oi-kit-agent/src/ti_child_env.rs b/crates/oi-kit-agent/src/ti_child_env.rs
+new file mode 100644
+index 0000000..a74e82c
+--- /dev/null
++++ b/crates/oi-kit-agent/src/ti_child_env.rs
+@@ -0,0 +1,131 @@
++//! Texas Inference patch 0008: environment rules for every process the agent
++//! starts (shell commands and stdio MCP servers). Names the agent itself reads
++//! (`GOOSE_*`, `OPENAI_*`, `TI_*`, `OSV_ENDPOINT`) and every proxy variable are
++//! removed, and proxies point at a closed loopback port unless the desktop core
++//! granted egress for one approved command.
++
++use tokio::process::Command;
++
++/// A loopback port nothing listens on, so network code fails closed.
++pub const CLOSED_PROXY: &str = "http://127.0.0.1:1";
++pub const LOOPBACK_NO_PROXY: &str = "127.0.0.1,localhost,::1";
++
++const PROXY_NAMES: [&str; 3] = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"];
++
++/// True for a name a child process must not inherit. Case-insensitive, since
++/// Windows environment names are.
++pub fn is_removed_name(name: &str) -> bool {
++    let upper = name.to_ascii_uppercase();
++    upper.starts_with("GOOSE_")
++        || upper.starts_with("OPENAI_")
++        || upper.starts_with("TI_")
++        || upper == "OSV_ENDPOINT"
++        || upper == "NO_PROXY"
++        || PROXY_NAMES.contains(&upper.as_str())
++}
++
++/// Removes every inherited or already set name that `is_removed_name` matches.
++pub fn remove_inherited(command: &mut Command) {
++    // Rebuild the child environment from one snapshot of this process's
++    // environment instead of removing names from what the child would inherit
++    // at spawn. A variable that another thread sets between the two moments
++    // (seen on macOS CI with GOOSE_PATH_ROOT and GOOSE_SUBAGENT_MAX_TURNS)
++    // can then never reach the child.
++    let explicit: Vec<(std::ffi::OsString, Option<std::ffi::OsString>)> = command
++        .as_std()
++        .get_envs()
++        .map(|(name, value)| (name.to_os_string(), value.map(|value| value.to_os_string())))
++        .collect();
++    command.env_clear();
++    for (name, value) in std::env::vars_os() {
++        if !name.to_str().is_some_and(is_removed_name) {
++            command.env(&name, &value);
++        }
++    }
++    for (name, value) in explicit {
++        if name.to_str().is_some_and(is_removed_name) {
++            continue;
++        }
++        match value {
++            Some(value) => {
++                command.env(&name, value);
++            }
++            None => {
++                command.env_remove(&name);
++            }
++        }
++    }
++}
++
++/// Sets every proxy variable, upper and lower case, to `proxy`, and `NO_PROXY`
++/// to loopback only.
++pub fn set_proxy(command: &mut Command, proxy: &str) {
++    for name in PROXY_NAMES {
++        command.env(name, proxy);
++        command.env(name.to_ascii_lowercase(), proxy);
++    }
++    command.env("NO_PROXY", LOOPBACK_NO_PROXY);
++    command.env("no_proxy", LOOPBACK_NO_PROXY);
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn value<'a>(command: &'a Command, name: &str) -> Option<Option<&'a std::ffi::OsStr>> {
++        command
++            .as_std()
++            .get_envs()
++            .find(|(key, _)| *key == std::ffi::OsStr::new(name))
++            .map(|(_, value)| value)
++    }
++
++    #[test]
++    fn ti_child_env_removes_agent_names_and_closes_proxies() {
++        let mut command = Command::new("ignored");
++        command.env("GOOSE_TERMINAL", "1");
++        command.env("OPENAI_API_KEY", "token");
++        command.env("https_proxy", "http://elsewhere:8080");
++        command.env("KEEP_ME", "1");
++        remove_inherited(&mut command);
++        assert!(!matches!(value(&command, "GOOSE_TERMINAL"), Some(Some(_))));
++        assert!(!matches!(value(&command, "OPENAI_API_KEY"), Some(Some(_))));
++        assert!(!matches!(value(&command, "https_proxy"), Some(Some(_))));
++        assert_eq!(
++            value(&command, "KEEP_ME"),
++            Some(Some(std::ffi::OsStr::new("1")))
++        );
++        set_proxy(&mut command, CLOSED_PROXY);
++        assert_eq!(
++            value(&command, "HTTPS_PROXY"),
++            Some(Some(std::ffi::OsStr::new(CLOSED_PROXY)))
++        );
++        assert_eq!(
++            value(&command, "all_proxy"),
++            Some(Some(std::ffi::OsStr::new(CLOSED_PROXY)))
++        );
++    }
++
++    // A variable this process sets after the child's environment was built
++    // must not reach the child. Before the snapshot rebuild, parallel tests
++    // that set GOOSE_* variables leaked them into children on macOS CI.
++    #[cfg(unix)]
++    #[test]
++    fn ti_child_env_ignores_variables_set_after_it_was_built() {
++        let runtime = tokio::runtime::Builder::new_current_thread()
++            .enable_all()
++            .build()
++            .unwrap();
++        runtime.block_on(async {
++            let mut command = Command::new("/usr/bin/env");
++            remove_inherited(&mut command);
++            // SAFETY: test-only, and the name is unique to this test.
++            unsafe { std::env::set_var("GOOSE_TI_LATE_PROBE", "leaked") };
++            let output = command.output().await.unwrap();
++            unsafe { std::env::remove_var("GOOSE_TI_LATE_PROBE") };
++            let text = String::from_utf8_lossy(&output.stdout);
++            assert!(!text.contains("GOOSE_TI_LATE_PROBE"), "{text}");
++            assert!(text.contains("PATH="), "{text}");
++        });
++    }
++}

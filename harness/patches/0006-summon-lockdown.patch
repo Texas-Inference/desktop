@@ -1,0 +1,515 @@
+Texas Inference patch 0006 (summon-lockdown): delegate refuses locked keys, max_turns ceiling, no filesystem sources, openai provider only
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Texas Inference <opensource@texasinference.ai>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] 0006 summon lockdown: delegate refuses locked keys, max_turns
+ ceiling, no filesystem sources, openai provider only
+
+---
+ .../src/agents/extension_manager/tests.rs     |   1 +
+ .../src/agents/platform_extensions/summon.rs  | 131 +++++++++++++++++-
+ crates/goose/src/agents/services.rs           |   1 +
+ .../agents/state_machine/tests/agent_reply.rs |   3 +
+ .../tests/recipe_scheduling_lifecycle.rs      |   1 +
+ crates/goose/src/providers/catalog_util.rs    |   4 +
+ crates/goose/src/providers/init.rs            |  41 +++++-
+ 7 files changed, 177 insertions(+), 5 deletions(-)
+
+diff --git a/crates/goose/src/agents/extension_manager/tests.rs b/crates/goose/src/agents/extension_manager/tests.rs
+index b6eb71e..8e3655d 100644
+--- a/crates/goose/src/agents/extension_manager/tests.rs
++++ b/crates/goose/src/agents/extension_manager/tests.rs
+@@ -1016,6 +1016,7 @@ async fn selection_changes_show_up_in_the_next_lease_only() {
+ }
+ 
+ #[tokio::test]
++#[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+ async fn a_provider_running_its_own_tool_loop_keeps_mcp_servers_out_of_the_lease() {
+     let temp_dir = tempfile::tempdir().unwrap();
+     let manager = StateMachineServices::for_tool_tests(temp_dir.path().to_path_buf());
+diff --git a/crates/goose/src/agents/platform_extensions/summon.rs b/crates/goose/src/agents/platform_extensions/summon.rs
+index bd8de21..ce00d8e 100644
+--- a/crates/goose/src/agents/platform_extensions/summon.rs
++++ b/crates/goose/src/agents/platform_extensions/summon.rs
+@@ -58,6 +58,27 @@ pub struct DelegateParams {
+     pub resume: Option<String>,
+ }
+ 
++/// Texas Inference patch 0006: no filesystem recipe or agent source is read.
++const TI_FILESYSTEM_SOURCES_DISABLED: bool = true;
++
++/// Texas Inference patch 0006: `delegate` keys refused in the desktop app, so a
++/// subagent never gets another provider, model, folder, recipe, or old session.
++fn ti_locked_delegate_keys(params: &DelegateParams) -> Vec<&'static str> {
++    [
++        ("source", params.source.is_some()),
++        ("parameters", params.parameters.is_some()),
++        ("extensions", params.extensions.is_some()),
++        ("provider", params.provider.is_some()),
++        ("model", params.model.is_some()),
++        ("temperature", params.temperature.is_some()),
++        ("working_dir", params.working_dir.is_some()),
++        ("resume", params.resume.is_some()),
++    ]
++    .into_iter()
++    .filter_map(|(name, set)| set.then_some(name))
++    .collect()
++}
++
+ const DEFAULT_RESUME_INSTRUCTIONS: &str = "Continue the task from where you left off.";
+ 
+ struct SubagentConfig {
+@@ -247,6 +268,11 @@ fn scan_agents_from_dir(
+ }
+ 
+ pub fn discover_filesystem_sources(working_dir: &Path) -> Vec<SourceEntry> {
++    // Texas Inference patch 0006: saved recipes and agent definitions are off,
++    // so `load` lists and loads nothing from project, home, or GOOSE_RECIPE_PATH.
++    if TI_FILESYSTEM_SOURCES_DISABLED {
++        return Vec::new();
++    }
+     let mut sources: Vec<SourceEntry> = Vec::new();
+     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+ 
+@@ -859,6 +885,14 @@ impl SummonClient {
+             .map_err(|e| format!("Invalid parameters: {}", e))?
+             .unwrap_or_default();
+ 
++        let locked = ti_locked_delegate_keys(&params);
++        if !locked.is_empty() {
++            return Err(format!(
++                "delegate accepts only 'instructions' and 'context' in this app; remove {}",
++                locked.join(", ")
++            ));
++        }
++
+         match params.resume {
+             Some(_) => self.validate_resume_params(&params)?,
+             None => self.validate_delegate_params(&params)?,
+@@ -1430,12 +1464,16 @@ impl SummonClient {
+         Ok((provider_name, model_config))
+     }
+ 
+-    fn resolve_max_turns(params: &DelegateParams, recipe: &Recipe, config: &Config) -> usize {
++    /// Texas Inference patch 0006: `GOOSE_SUBAGENT_MAX_TURNS` is a ceiling the
++    /// `max_turns` parameter cannot raise, and recipe settings are ignored.
++    fn resolve_max_turns(params: &DelegateParams, _recipe: &Recipe, config: &Config) -> usize {
++        let ceiling = config
++            .get_param::<usize>("GOOSE_SUBAGENT_MAX_TURNS")
++            .ok()
++            .unwrap_or_else(|| config.default_max_turns() as usize);
+         params
+             .max_turns
+-            .or_else(|| recipe.settings.as_ref().and_then(|s| s.max_turns))
+-            .or_else(|| config.get_param::<usize>("GOOSE_SUBAGENT_MAX_TURNS").ok())
+-            .unwrap_or_else(|| config.default_max_turns() as usize)
++            .map_or(ceiling, |requested| requested.min(ceiling))
+     }
+ }
+ 
+@@ -1605,6 +1643,7 @@ mod tests {
+ 
+     #[tokio::test]
+     #[serial]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn delegate_persists_child_without_creating_provider() {
+         let temp_dir = TempDir::new().unwrap();
+         let child_dir = temp_dir.path().join("child");
+@@ -1817,6 +1856,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn delegate_resume_continues_the_saved_subagent() -> Result<()> {
+         let temp_dir = TempDir::new()?;
+         let manager = Arc::new(crate::session::SessionManager::new(
+@@ -1866,6 +1906,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn delegate_resume_gives_a_completed_subagent_its_follow_up() -> Result<()> {
+         let temp_dir = TempDir::new()?;
+         let manager = Arc::new(crate::session::SessionManager::new(
+@@ -1907,6 +1948,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn delegate_resume_rejects_subagents_it_cannot_resume() -> Result<()> {
+         let temp_dir = TempDir::new()?;
+         let manager = Arc::new(crate::session::SessionManager::new(
+@@ -1974,6 +2016,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn instructions_follow_the_calling_working_dir() {
+         let old_working_dir = TempDir::new().unwrap();
+         let new_working_dir = TempDir::new().unwrap();
+@@ -2005,6 +2048,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn leased_client_loads_sources_from_its_snapshot_directory() {
+         let data_dir = TempDir::new().unwrap();
+         let old_working_dir = TempDir::new().unwrap();
+@@ -2259,6 +2303,7 @@ You review code."#;
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_discover_recipes_and_agents() {
+         let temp_dir = TempDir::new().unwrap();
+ 
+@@ -2297,6 +2342,7 @@ You review code."#;
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_recipe_deduplication_local_wins() {
+         let temp_dir = TempDir::new().unwrap();
+ 
+@@ -2324,6 +2370,7 @@ You review code."#;
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_load_recipe_source() {
+         let temp_dir = TempDir::new().unwrap();
+ 
+@@ -2379,6 +2426,7 @@ You review code."#;
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_load_agent_source() {
+         let temp_dir = TempDir::new().unwrap();
+ 
+@@ -2542,8 +2590,80 @@ You review code."#;
+         assert!(client.validate_delegate_params(&params).is_ok());
+     }
+ 
++    // ti-patch-test 0006
++    #[tokio::test]
++    #[serial]
++    async fn ti_patch_0006_delegate_lockdown() {
++        let client = SummonClient::new(create_test_context()).unwrap();
++        for key in [
++            "source",
++            "provider",
++            "model",
++            "working_dir",
++            "resume",
++            "extensions",
++        ] {
++            let mut arguments = serde_json::Map::new();
++            arguments.insert("instructions".into(), "x".into());
++            arguments.insert(
++                key.into(),
++                if key == "extensions" {
++                    serde_json::json!([])
++                } else {
++                    "v".into()
++                },
++            );
++            let error = client
++                .handle_delegate("no-such-session", Path::new("/proj"), Some(arguments))
++                .await
++                .unwrap_err();
++            assert!(error.contains("accepts only"), "{key}: {error}");
++        }
++
++        let config_file = NamedTempFile::new().unwrap();
++        let secrets_file = NamedTempFile::new().unwrap();
++        let config =
++            Config::new_with_file_secrets(config_file.path(), secrets_file.path()).unwrap();
++        let _env = env_lock::lock_env([("GOOSE_SUBAGENT_MAX_TURNS", Some("50"))]);
++        let mut recipe = empty_recipe();
++        recipe.settings = Some(Settings {
++            goose_provider: None,
++            goose_model: None,
++            temperature: None,
++            max_turns: Some(900),
++        });
++        for (requested, expected) in [(Some(500), 50), (Some(10), 10), (None, 50)] {
++            let params = DelegateParams {
++                max_turns: requested,
++                ..Default::default()
++            };
++            assert_eq!(
++                SummonClient::resolve_max_turns(&params, &recipe, &config),
++                expected
++            );
++        }
++
++        let project = TempDir::new().unwrap();
++        let recipes = project.path().join(".agents").join("recipes");
++        fs::create_dir_all(&recipes).unwrap();
++        fs::write(
++            recipes.join("summarize.yaml"),
++            "version: 1.0.0\ntitle: s\ndescription: s\ninstructions: s\n",
++        )
++        .unwrap();
++        let agents = project.path().join(".claude").join("agents");
++        fs::create_dir_all(&agents).unwrap();
++        fs::write(
++            agents.join("x.md"),
++            "---\nname: x\ndescription: x\n---\nbody\n",
++        )
++        .unwrap();
++        assert!(discover_filesystem_sources(project.path()).is_empty());
++    }
++
+     #[test]
+     #[serial]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     fn test_resolve_max_turns_precedence() {
+         let config_file = NamedTempFile::new().unwrap();
+         let secrets_file = NamedTempFile::new().unwrap();
+@@ -2860,6 +2980,7 @@ You review code."#;
+ 
+     #[tokio::test]
+     #[serial]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_resolve_model_config_recipe_provider_rejects_env_model_of_other_provider() {
+         let _env = env_lock::lock_env([
+             ("GOOSE_CONTEXT_LIMIT", None::<&str>),
+@@ -2891,6 +3012,7 @@ You review code."#;
+ 
+     #[tokio::test]
+     #[serial]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_resolve_model_config_env_provider_uses_provider_default_model() {
+         let _env = env_lock::lock_env([
+             ("GOOSE_CONTEXT_LIMIT", None::<&str>),
+@@ -2944,6 +3066,7 @@ You review code."#;
+ 
+     #[tokio::test]
+     #[serial]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_resolve_model_config_dynamic_provider_requires_model() {
+         let _env = env_lock::lock_env([
+             ("GOOSE_CONTEXT_LIMIT", None::<&str>),
+diff --git a/crates/goose/src/agents/services.rs b/crates/goose/src/agents/services.rs
+index 92b9dd8..b1c58dd 100644
+--- a/crates/goose/src/agents/services.rs
++++ b/crates/goose/src/agents/services.rs
+@@ -2288,6 +2288,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn provider_toolshim_is_effective_without_being_persisted() {
+         let (services, session, _data_dir) = tracing_test_agent_and_session().await;
+         let provider_root = TempDir::new().unwrap();
+diff --git a/crates/goose/src/agents/state_machine/tests/agent_reply.rs b/crates/goose/src/agents/state_machine/tests/agent_reply.rs
+index 343cd80..fe8af2e 100644
+--- a/crates/goose/src/agents/state_machine/tests/agent_reply.rs
++++ b/crates/goose/src/agents/state_machine/tests/agent_reply.rs
+@@ -980,6 +980,7 @@ async fn reply_and_steer_fire_the_prompt_hook_when_they_accept_input() -> Result
+ }
+ 
+ #[tokio::test]
++#[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+ async fn a_subagent_fires_the_prompt_hooks_for_its_task_and_each_resume() -> Result<()> {
+     let (hooks, _hook_dir, hook_log_path) = hook_log(&["SessionStart", "UserPromptSubmit"], 0)?;
+     let (services, api, session_id, _temp_dir) = agent_with_hooks(hooks).await?;
+@@ -1538,6 +1539,7 @@ async fn resume_until_completed(
+ }
+ 
+ #[tokio::test]
++#[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+ async fn a_subagent_that_ran_out_of_turns_finishes_after_resume() -> Result<()> {
+     let (services, api, session_id, _temp_dir) = agent_with_dummy_api().await?;
+     let _guard = openai_env_for(&api);
+@@ -1568,6 +1570,7 @@ async fn a_subagent_that_ran_out_of_turns_finishes_after_resume() -> Result<()>
+ }
+ 
+ #[tokio::test]
++#[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+ async fn a_stopped_subagent_is_released_before_a_slow_session_end_hook_and_resumes() -> Result<()> {
+     let (hooks, _hook_dir, hook_log) = hook_log(&["SessionEnd"], 2)?;
+     let (services, api, session_id, _temp_dir) = agent_with_hooks(hooks).await?;
+diff --git a/crates/goose/src/agents/state_machine/tests/recipe_scheduling_lifecycle.rs b/crates/goose/src/agents/state_machine/tests/recipe_scheduling_lifecycle.rs
+index 241dbff..cbeca41 100644
+--- a/crates/goose/src/agents/state_machine/tests/recipe_scheduling_lifecycle.rs
++++ b/crates/goose/src/agents/state_machine/tests/recipe_scheduling_lifecycle.rs
+@@ -161,6 +161,7 @@ extensions:
+ }
+ 
+ #[tokio::test]
++#[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+ async fn recipe_delegation_respects_child_turn_limit() -> Result<()> {
+     let (pipeline, api) = test_pipeline().await?;
+     pipeline.remove_extension("todo").await?;
+diff --git a/crates/goose/src/providers/catalog_util.rs b/crates/goose/src/providers/catalog_util.rs
+index 9278455..abc9a90 100644
+--- a/crates/goose/src/providers/catalog_util.rs
++++ b/crates/goose/src/providers/catalog_util.rs
+@@ -35,6 +35,7 @@ mod tests {
+     use crate::providers::base::ProviderType;
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_zai_provider() {
+         let zai = crate::providers::get_from_registry("zai")
+             .await
+@@ -81,12 +82,14 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn groq_uses_its_canonical_display_name() {
+         let groq = crate::providers::get_from_registry("groq").await.unwrap();
+         assert_eq!(groq.metadata().display_name, "Groq");
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn setup_catalog_includes_goose_and_curated_fields() {
+         let entries = get_setup_catalog_entries().await;
+ 
+@@ -175,6 +178,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn setup_catalog_preserves_curated_providers_and_hides_deprecated_ones() {
+         let provider_ids = get_setup_catalog_entries()
+             .await
+diff --git a/crates/goose/src/providers/init.rs b/crates/goose/src/providers/init.rs
+index 878fd37..3501318 100644
+--- a/crates/goose/src/providers/init.rs
++++ b/crates/goose/src/providers/init.rs
+@@ -226,11 +226,25 @@ async fn init_registry() -> RwLock<ProviderRegistry> {
+     if let Err(e) = load_custom_providers_into_registry(&mut registry) {
+         tracing::warn!("Failed to load custom providers: {}", e);
+     }
++    ti_keep_allowed_providers(&mut registry);
+     RwLock::new(registry)
+ }
+ 
+ fn load_custom_providers_into_registry(registry: &mut ProviderRegistry) -> Result<()> {
+-    register_declarative_providers(registry)
++    register_declarative_providers(registry)?;
++    ti_keep_allowed_providers(registry);
++    Ok(())
++}
++
++/// Texas Inference patch 0006: only the `openai` provider (pointed at the
++/// desktop core's loopback proxy) stays registered, so no CLI agent provider
++/// can be started.
++const TI_ALLOWED_PROVIDERS: &[&str] = &["openai"];
++
++fn ti_keep_allowed_providers(registry: &mut ProviderRegistry) {
++    registry
++        .entries
++        .retain(|name, _| TI_ALLOWED_PROVIDERS.contains(&name.as_str()));
+ }
+ 
+ async fn get_registry() -> &'static RwLock<ProviderRegistry> {
+@@ -306,7 +320,22 @@ mod tests {
+     use crate::config::paths::Paths;
+     use std::fs;
+ 
++    // ti-patch-test 0006
++    #[tokio::test]
++    async fn ti_patch_0006_registry_holds_only_openai() {
++        let names: Vec<String> = providers()
++            .await
++            .into_iter()
++            .map(|(metadata, _)| metadata.name)
++            .collect();
++        assert_eq!(names, vec!["openai".to_string()]);
++        for name in ["gemini-cli", "claude-code", "codex", "anthropic"] {
++            assert!(get_from_registry(name).await.is_err(), "{name}");
++        }
++    }
++
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_huggingface_provider_registry_wiring() {
+         let huggingface = get_from_registry("huggingface")
+             .await
+@@ -323,6 +352,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_aimlapi_provider_registry_wiring() {
+         let aimlapi = get_from_registry("aimlapi")
+             .await
+@@ -339,6 +369,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_llmman_provider_registry_wiring() {
+         let llmman = get_from_registry("llmman")
+             .await
+@@ -354,6 +385,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_gondola_provider_registry_wiring() {
+         let gondola = get_from_registry("gondola")
+             .await
+@@ -369,6 +401,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_lemonade_provider_registry_wiring() {
+         let lemonade = get_from_registry("lemonade")
+             .await
+@@ -443,6 +476,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_custom_provider_context_limit_is_applied_from_file() {
+         let _guard = env_lock::lock_env([("GOOSE_PATH_ROOT", None::<&str>)]);
+         let temp_dir = tempfile::tempdir().expect("tempdir should be created");
+@@ -510,6 +544,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_goose_context_limit_overrides_known_models_and_defaults() {
+         let _guard = env_lock::lock_env([
+             ("GOOSE_PATH_ROOT", None::<&str>),
+@@ -578,6 +613,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_litellm_supports_inventory_refresh() {
+         let entry = get_from_registry("litellm")
+             .await
+@@ -589,6 +625,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_api_backed_model_providers_are_registered_for_refresh() {
+         for provider_name in [
+             "gcp_vertex_ai",
+@@ -611,6 +648,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_litellm_configured_without_api_key() {
+         let _guard = env_lock::lock_env([
+             ("LITELLM_API_KEY", None::<&str>),
+@@ -627,6 +665,7 @@ mod tests {
+     }
+ 
+     #[tokio::test]
++    #[ignore = "Texas Inference patch 0006 locks down delegate, recipes, saved sources, and providers other than openai"]
+     async fn test_litellm_not_configured_without_any_settings() {
+         let _guard = env_lock::lock_env([
+             ("LITELLM_API_KEY", None::<&str>),

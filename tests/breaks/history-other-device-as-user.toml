@@ -1,0 +1,9 @@
+# Deliberate break (spec 12). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "history-other-device-as-user"
+spec = "UT-09"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/app/history.rs"
+fault = "Another device's messages replay as this user's own."
+test = "app::history::tests::live_events_round_trip_through_the_store"
+command = "cargo test -p ti-core --features breaks --lib -- --exact app::history::tests::live_events_round_trip_through_the_store"
