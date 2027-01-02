@@ -90,6 +90,7 @@ fn main() {
         "oauth_start",
         "oauth_complete",
         "oauth_cancel",
+        "get_account_plan",
         "probe_chrome_debug_port",
         "verify_attestation",
     ];

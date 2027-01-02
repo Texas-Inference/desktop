@@ -1560,7 +1560,9 @@ export function SettingsModal({
           {section === "account" && (
             <AccountSection client={client} onAccountChanged={onAccountChanged} />
           )}
-          {section === "plan" && <CodingPlanPanel onRunBatchTask={onRunBatchTask} />}
+          {section === "plan" && (
+            <CodingPlanPanel client={client} onRunBatchTask={onRunBatchTask} />
+          )}
           {section === "ide" && <IdeBootstrapPanel />}
           {section === "ci-runner" && (
             <CiRunnerPanel

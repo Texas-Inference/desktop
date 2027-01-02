@@ -22,6 +22,7 @@ import {
   submitEgressAnswer,
 } from "../components/EgressPrompt";
 import { RunningProcesses } from "../components/RunningProcesses";
+import { PlanCreditsBadge } from "../components/PlanCreditsBadge";
 import { SettingsModal, type SettingsSection } from "../components/SettingsModal";
 import type { CoreClient, InitialState, SkillInfo } from "../core/client";
 import { applyEvent, applyUserPrompt } from "../core/dispatch";
@@ -39,6 +40,7 @@ import { EMPTY_LOG, useEvents } from "../stores/events";
 import { useProjects } from "../stores/projects";
 import { pruneAllChats, pruneAllProjects } from "../stores/prune";
 import { useReports } from "../stores/reports";
+import { useAccountPlan } from "../stores/accountPlan";
 import { modeOf, useUi } from "../stores/ui";
 import { restoreView } from "../stores/restore";
 
@@ -250,12 +252,15 @@ function ChatView({
   mode = "work",
   focusSignal = 0,
   onBannerAction,
+  onOpenPlanSettings,
 }: {
   client: CoreClient | null;
   mode?: "work" | "code";
   focusSignal?: number;
   onBannerAction?(run: "settings" | "diagnostics" | "compact"): void;
+  onOpenPlanSettings?(): void;
 }) {
+  const accountPlan = useAccountPlan((s) => s.snapshot);
   const manyRunning = useManyRunning();
   const chatId = useChats((s) => s.selectedChatId);
   const chat = useChats((s) => (chatId ? s.chats[chatId] : undefined));
@@ -384,6 +389,7 @@ function ChatView({
             onStop={(pid) => client?.stopProcess(chatId, pid)}
           />
         }
+        planSummary={<PlanCreditsBadge snapshot={accountPlan} onClick={onOpenPlanSettings} />}
         terminalOpen={showTerminal}
         onToggleTerminal={() => {
           const t = useTerminals.getState();
@@ -592,6 +598,11 @@ export function Main({
         } else if (endpointFingerprintRef.current !== fp) {
           endpointFingerprintRef.current = fp;
           setAttestationEpoch((n) => n + 1);
+        }
+        if (status.apiKeySet && !status.localEndpoint) {
+          void useAccountPlan.getState().refresh(client);
+        } else {
+          useAccountPlan.getState().clear();
         }
       })
       .catch(() => {});
@@ -937,6 +948,7 @@ export function Main({
               mode="code"
               focusSignal={composerFocusSeq}
               onBannerAction={onBannerAction}
+              onOpenPlanSettings={() => setSettings("plan")}
             />
           }
           chatId={chatId}
@@ -981,6 +993,7 @@ export function Main({
               client={client}
               focusSignal={composerFocusSeq}
               onBannerAction={onBannerAction}
+              onOpenPlanSettings={() => setSettings("plan")}
             />
           )
         }

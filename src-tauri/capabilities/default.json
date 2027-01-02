@@ -88,6 +88,7 @@
     "allow-oauth-start",
     "allow-oauth-complete",
     "allow-oauth-cancel",
+    "allow-get-account-plan",
     "allow-probe-chrome-debug-port",
     "allow-verify-attestation"
   ]

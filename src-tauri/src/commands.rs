@@ -12,6 +12,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use ti_core::account_plan::{AccountPlanSnapshot, fetch_account_plan_with_secret};
 use ti_core::app::history::ChatHistory;
 use ti_core::app::notify::NotificationSettings;
 use ti_core::app::probation::{ProbationDecideResponse, ProbationDecision, ProbationListResponse};
@@ -193,6 +194,29 @@ pub async fn oauth_complete(
 pub async fn oauth_cancel(oauth: State<'_, OAuthManager>, session_id: String) -> CommandResult<()> {
     oauth.cancel(&session_id);
     Ok(())
+}
+
+/// Fetches the signed-in organization's brand, active plan, plan credits, and
+/// brand-filtered plans from `GET https://console.texasinference.ai/v1/account/plan`.
+#[tauri::command]
+pub async fn get_account_plan(core: State<'_, CoreState>) -> CommandResult<AccountPlanSnapshot> {
+    if core.get().await?.app_status().local_endpoint.is_some() {
+        return Err(CommandError::new(
+            "local_mode",
+            "Connected to a local server; cloud plan details are unavailable.",
+        ));
+    }
+    let store = KeyringStore::new();
+    let api_key = tokio::task::spawn_blocking(move || store.get(&Account::ApiKey))
+        .await
+        .map_err(|e| CommandError::new("account_plan_keychain", e.to_string()))?
+        .map_err(|_| {
+            CommandError::new(
+                "no_api_key",
+                "Sign in with Texas Inference or save an API key to view your plan.",
+            )
+        })?;
+    fetch_account_plan_with_secret(&api_key).await
 }
 
 #[tauri::command]
@@ -1706,6 +1730,7 @@ pub const COMMANDS: &[&str] = &[
     "oauth_start",
     "oauth_complete",
     "oauth_cancel",
+    "get_account_plan",
     "probe_chrome_debug_port",
     "verify_attestation",
 ];

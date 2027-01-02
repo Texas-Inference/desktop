@@ -1,4 +1,5 @@
 import type {
+  AccountPlanSnapshot,
   AgentSettings,
   AppStatus,
   BoardSnapshot,
@@ -220,6 +221,8 @@ export interface CoreClient {
   oauthComplete(sessionId: string): Promise<OAuthCompleteResult>;
   /** Cancels an active pending OAuth loopback sign-in session. */
   oauthCancel(sessionId: string): Promise<void>;
+  /** Fetches the authenticated organization's brand, plans, and plan credits. */
+  getAccountPlan?(): Promise<AccountPlanSnapshot>;
   clearApiKey(): Promise<void>;
   /** A native folder picker. Null when the user cancels. */
   pickFolder(): Promise<string | null>;

@@ -1,0 +1,9 @@
+# Deliberate break (AB-320). run_breaks.py runs the test without the break,
+# where it must pass, and with TI_BREAK set, where it must fail.
+id = "account-plan-cross-brand-leak"
+spec = "UT-14"
+kind = "fault_point"
+fault_point = "crates/ti-core/src/account_plan.rs"
+fault = "Account plan parser skips brand filtering and leaks plans from another brand."
+test = "account_plan::tests::filters_out_cross_brand_plans_and_preserves_plan_credits"
+command = "cargo test -p ti-core --features breaks --lib -- --exact account_plan::tests::filters_out_cross_brand_plans_and_preserves_plan_credits"

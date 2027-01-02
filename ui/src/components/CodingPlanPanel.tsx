@@ -1,5 +1,7 @@
-import { Flame, Gauge, Play, Sparkles, TrendingUp } from "lucide-react";
+import { Check, Flame, Gauge, Play, RefreshCw, Sparkles, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { CoreClient } from "../core/client";
+import type { AccountPlanSnapshot } from "../core/types.gen";
 import {
   calculateCodingPlan,
   DEFAULT_CODING_PLAN_INPUT,
@@ -9,9 +11,17 @@ import {
   type PacingStatus,
   type WindowMetrics,
 } from "../lib/codingPlan";
+import {
+  buildPlanCreditsDisplayModel,
+  formatPlanCredits,
+  formatPlanMonthlyPrice,
+} from "../lib/planCredits";
+import { useAccountPlan } from "../stores/accountPlan";
 import { useQuota } from "../stores/quota";
 
 export interface CodingPlanPanelProps {
+  client?: CoreClient;
+  accountPlan?: AccountPlanSnapshot | null;
   input?: CodingPlanInput;
   /** Optional handler when the user launches a suggested batch task. */
   onRunBatchTask?(task: BatchTaskSuggestion): void | Promise<void>;
@@ -109,16 +119,51 @@ function safeNum(value: number): number {
 }
 
 /**
- * Displays daily, weekly, and monthly coding-plan utilization meters, burn-rate
- * projections, and an end-of-cycle under-utilization nudge with batch tasks.
+ * Displays authenticated brand plans and plan-credit allowances (AB-279 / AB-320)
+ * plus local coding-plan utilization meters and end-of-cycle batch task nudges.
  */
 export function CodingPlanPanel({
-  input = DEFAULT_CODING_PLAN_INPUT,
+  client,
+  accountPlan: accountPlanProp,
+  input,
   onRunBatchTask,
 }: CodingPlanPanelProps) {
-  const summary = useMemo(() => calculateCodingPlan(input), [input]);
+  const effectiveInput = input ?? DEFAULT_CODING_PLAN_INPUT;
+  const summary = useMemo(() => calculateCodingPlan(effectiveInput), [effectiveInput]);
   const liveQuota = useQuota((s) => s.live);
+  const storeSnapshot = useAccountPlan((s) => s.snapshot);
+  const storeLoading = useAccountPlan((s) => s.loading);
+  const storeError = useAccountPlan((s) => s.error);
+  const refreshAccountPlan = useAccountPlan((s) => s.refresh);
+  const clearAccountPlan = useAccountPlan((s) => s.clear);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const effectiveAccountPlan = accountPlanProp !== undefined ? accountPlanProp : storeSnapshot;
+  const planDisplay = useMemo(
+    () => (effectiveAccountPlan ? buildPlanCreditsDisplayModel(effectiveAccountPlan) : null),
+    [effectiveAccountPlan],
+  );
+  const pacingHeading =
+    planDisplay && input === undefined ? `${planDisplay.brandLabel} Coding Plan` : summary.planName;
+
+  useEffect(() => {
+    if (!client || accountPlanProp !== undefined) return;
+    let cancelled = false;
+    void client
+      .appStatus()
+      .then((status) => {
+        if (cancelled) return;
+        if (status.apiKeySet && !status.localEndpoint) {
+          void refreshAccountPlan(client);
+        } else {
+          clearAccountPlan();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [client, accountPlanProp, refreshAccountPlan, clearAccountPlan]);
 
   const pausedUntilMs =
     liveQuota &&
@@ -138,11 +183,177 @@ export function CodingPlanPanel({
 
   return (
     <div className="space-y-5" data-testid="coding-plan-panel">
+      {planDisplay && effectiveAccountPlan && (
+        <section
+          aria-label="Account plan and plan credits"
+          data-testid="account-plan-section"
+          data-brand={planDisplay.brand}
+          className="space-y-4 rounded-xl border border-line bg-surface p-4"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  data-testid="brand-plan-badge"
+                  className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent"
+                >
+                  {planDisplay.brandLabel}
+                </span>
+                <h3 className="text-[15px] font-semibold text-ink">
+                  {planDisplay.activePlanName ?? "No active coding plan"}
+                </h3>
+                {planDisplay.activePlanStatus && (
+                  <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[10.5px] font-semibold text-ok">
+                    {planDisplay.activePlanStatus}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-[12px] text-ink-3">
+                {effectiveAccountPlan.organization.name} · Usage is metered strictly in plan
+                credits.
+              </p>
+            </div>
+            {client && accountPlanProp === undefined && (
+              <button
+                type="button"
+                disabled={storeLoading}
+                onClick={() => void refreshAccountPlan(client)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-2.5 py-1 text-[12px] font-medium text-ink hover:border-ink-3 disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={storeLoading ? "animate-spin" : ""} />
+                Refresh
+              </button>
+            )}
+          </div>
+
+          {planDisplay.weeklyRemainingText && planDisplay.weeklyLimitText && (
+            <div
+              data-testid="plan-credits-balance"
+              className="rounded-lg border border-line bg-canvas p-3.5 tabular-nums"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-medium text-ink-3">Weekly allowance remaining</p>
+                  <p className="text-[19px] font-semibold tracking-[-0.02em] text-ink">
+                    {planDisplay.weeklyRemainingText}
+                  </p>
+                </div>
+                <div className="text-right text-[11.5px] text-ink-3">
+                  <p>
+                    {planDisplay.weeklyUsedText} used of {planDisplay.weeklyLimitText}
+                  </p>
+                  <p>
+                    {planDisplay.dailyWindowPresent && planDisplay.dailyRemainingText
+                      ? `Daily remaining: ${planDisplay.dailyRemainingText}`
+                      : "No daily limit (weekly, RPM, and concurrency caps apply)"}
+                  </p>
+                </div>
+              </div>
+              <div
+                role="meter"
+                aria-label="Weekly plan credits used"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={planDisplay.weeklyUtilizationPct}
+                className="relative mt-2.5 h-2 w-full overflow-hidden rounded-full bg-raised"
+              >
+                <span
+                  className={`absolute inset-y-0 left-0 rounded-full ${planDisplay.weeklySpent ? "bg-bad" : "bg-accent"}`}
+                  style={{ width: `${Math.min(100, planDisplay.weeklyUtilizationPct)}%` }}
+                />
+              </div>
+              {(planDisplay.activePlanRpm !== null ||
+                planDisplay.activePlanKeyRpm !== null ||
+                planDisplay.activePlanConcurrencyCap !== null) && (
+                <div className="mt-2.5 flex flex-wrap gap-3 text-[11.5px] text-ink-2">
+                  {planDisplay.activePlanRpm !== null && (
+                    <span>Org RPM: {planDisplay.activePlanRpm}</span>
+                  )}
+                  {planDisplay.activePlanKeyRpm !== null && (
+                    <span>Key RPM: {planDisplay.activePlanKeyRpm}</span>
+                  )}
+                  {planDisplay.activePlanConcurrencyCap !== null && (
+                    <span>Concurrency: {planDisplay.activePlanConcurrencyCap}</span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {planDisplay.plans.length > 0 && (
+            <div>
+              <p className="label-caps mb-2">{planDisplay.brandLabel} plans</p>
+              <ul
+                data-testid="brand-plans-list"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+              >
+                {planDisplay.plans.map((plan) => {
+                  const priceLabel = formatPlanMonthlyPrice(plan.priceMonthlyUsd);
+                  return (
+                    <li
+                      key={plan.slug}
+                      data-testid={`brand-plan-card-${plan.slug}`}
+                      data-plan-brand={plan.brand}
+                      className={`rounded-lg border p-3 ${
+                        plan.isCurrent ? "border-accent bg-accent-soft/30" : "border-line bg-canvas"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-ink">{plan.name}</span>
+                        <div className="flex items-center gap-1.5">
+                          {plan.isCurrent && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[10.5px] font-semibold text-ok">
+                              <Check size={10} />
+                              Current
+                            </span>
+                          )}
+                          {priceLabel && (
+                            <span className="text-[12px] font-semibold text-ink tabular-nums">
+                              {priceLabel}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {plan.description && (
+                        <p className="mt-1 text-[11.5px] text-ink-3">{plan.description}</p>
+                      )}
+                      <div className="mt-2 space-y-0.5 text-[11.5px] text-ink-2 tabular-nums">
+                        {plan.weeklyAllowanceCredits && (
+                          <p>Weekly: {formatPlanCredits(plan.weeklyAllowanceCredits)}</p>
+                        )}
+                        {plan.monthlyAllowanceCredits && (
+                          <p>Monthly: {formatPlanCredits(plan.monthlyAllowanceCredits)}</p>
+                        )}
+                        <p className="text-ink-3">
+                          {plan.rpm !== null ? `${plan.rpm} RPM` : "Standard RPM"}
+                          {plan.concurrencyCap !== null
+                            ? ` · ${plan.concurrencyCap} concurrent`
+                            : ""}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {client && !planDisplay && storeError && accountPlanProp === undefined && (
+        <p
+          role="status"
+          className="rounded-lg border border-line bg-sunken/70 px-3.5 py-2.5 text-[12px] text-ink-2"
+        >
+          {storeError}
+        </p>
+      )}
+
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <Gauge size={16} className="text-accent" />
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{summary.planName}</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{pacingHeading}</h2>
           </div>
           <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">
             Integer BigInt pacing across daily, weekly, and monthly windows.

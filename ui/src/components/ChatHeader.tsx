@@ -36,6 +36,8 @@ export interface ChatHeaderProps {
   onToggleTerminal?(): void;
   /** Running processes (spec 10.2: shown when any). */
   processes?: ReactNode;
+  /** Authenticated brand plan & remaining plan credits badge (AB-279). */
+  planSummary?: ReactNode;
 }
 
 /** Messages or Graph, for the chat region in Work mode. */
@@ -84,6 +86,7 @@ export function ChatHeader({
   terminalOpen = false,
   onToggleTerminal,
   processes,
+  planSummary,
 }: ChatHeaderProps) {
   const [editing, setEditing] = useState<{ chatId: string; draft: string } | null>(null);
   const doneRef = useRef(false);
@@ -181,6 +184,7 @@ export function ChatHeader({
       </div>
       {pane && onPane && <PaneSwitch pane={pane} onPane={onPane} />}
       {processes}
+      {planSummary}
       <ContextMeter usage={usage} />
       {compactError && (
         <span

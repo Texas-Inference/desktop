@@ -20,6 +20,7 @@ import { applyUserPrompt } from "./dispatch";
 import { escalationAnswerText } from "../lib/escalation";
 import { useApprovals } from "../stores/approvals";
 import type {
+  AccountPlanSnapshot,
   AgentSettings,
   AppStatus,
   BoardSnapshot,
@@ -370,6 +371,7 @@ export function tauriClient(): CoreClient {
     oauthStart: () => strict<OAuthStartResult>("oauth_start"),
     oauthComplete: (sessionId) => strict<OAuthCompleteResult>("oauth_complete", { sessionId }),
     oauthCancel: (sessionId) => act("oauth_cancel", { sessionId }),
+    getAccountPlan: () => strict<AccountPlanSnapshot>("get_account_plan"),
     clearApiKey: () => act("clear_api_key"),
     pickFolder: () => strict<string | null>("pick_folder"),
     createProject: (parent, name) => strict<ProjectMeta>("create_project", { parent, name }),

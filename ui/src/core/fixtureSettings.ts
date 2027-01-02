@@ -30,6 +30,7 @@ type Step7 = Pick<
   | "oauthStart"
   | "oauthComplete"
   | "oauthCancel"
+  | "getAccountPlan"
   | "clearApiKey"
   | "pickFolder"
   | "createProject"
@@ -203,6 +204,91 @@ export function fixtureSettings(
     },
     async oauthCancel(sessionId) {
       record("oauth_cancel", sessionId);
+    },
+    async getAccountPlan() {
+      record("get_account_plan");
+      if (!keySet || localEndpoint) {
+        throw new CoreError(
+          "no_api_key",
+          "Sign in with Texas Inference or save an API key to view your plan.",
+        );
+      }
+      return {
+        asOf: new Date().toISOString(),
+        brand: "texas_inference",
+        brandDisplayName: "Texas Inference",
+        organization: { name: "Personal", status: "active" },
+        activePlan: {
+          slug: "pro",
+          name: "Pro",
+          brand: "texas_inference",
+          status: "ACTIVE",
+          billingIntervalMonths: 1,
+          currentPeriodEnd: "2027-01-31T00:00:00.000Z",
+          rpm: 60,
+          keyRpm: 30,
+          concurrencyCap: 4,
+          contextCapTokens: 131072,
+          maxOutputTokens: 16384,
+          monthlyAllowanceCredits: "8000000",
+          weeklyAllowanceCredits: "1847575",
+          dailyAllowanceCredits: null,
+          allowanceText: "8,000,000 plan credits a month",
+        },
+        planCredits: {
+          unit: "plan_credits",
+          requestsResumeAt: null,
+          weekly: {
+            limit: "1847575",
+            used: "247575",
+            remaining: "1600000",
+            requestFloor: "5000",
+            resetAt: "2027-01-04T00:00:00.000Z",
+            spent: false,
+          },
+          daily: null,
+        },
+        plans: [
+          {
+            slug: "starter",
+            name: "Starter",
+            description: "Coding plan for everyday builds.",
+            brand: "texas_inference",
+            priceMonthlyUsd: 30,
+            billingIntervalMonths: 1,
+            monthlyAllowanceCredits: "3000000",
+            weeklyAllowanceCredits: "692841",
+            dailyAllowanceCredits: null,
+            allowanceText: "3,000,000 plan credits a month",
+            rpm: 40,
+            keyRpm: 20,
+            concurrencyCap: 3,
+            contextCapTokens: 131072,
+            maxOutputTokens: 16384,
+            sortOrder: 1,
+            isCurrent: false,
+          },
+          {
+            slug: "pro",
+            name: "Pro",
+            description: "Higher weekly plan credits and concurrency.",
+            brand: "texas_inference",
+            priceMonthlyUsd: 60,
+            billingIntervalMonths: 1,
+            monthlyAllowanceCredits: "8000000",
+            weeklyAllowanceCredits: "1847575",
+            dailyAllowanceCredits: null,
+            allowanceText: "8,000,000 plan credits a month",
+            rpm: 60,
+            keyRpm: 30,
+            concurrencyCap: 4,
+            contextCapTokens: 131072,
+            maxOutputTokens: 16384,
+            sortOrder: 2,
+            isCurrent: true,
+          },
+        ],
+      };
     },
     async createChat(projectId) {
       record("create_chat", projectId);

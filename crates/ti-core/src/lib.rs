@@ -3,6 +3,7 @@
 #[macro_use]
 pub mod breaks;
 
+pub mod account_plan;
 pub mod app;
 pub mod attestation;
 pub mod board;

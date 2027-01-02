@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-account-plan"
+description = "Enables the get_account_plan command without any pre-configured scope."
+commands.allow = ["get_account_plan"]
+
+[[permission]]
+identifier = "deny-get-account-plan"
+description = "Denies the get_account_plan command without any pre-configured scope."
+commands.deny = ["get_account_plan"]

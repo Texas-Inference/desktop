@@ -137,6 +137,7 @@ fn main() {
             commands::oauth_start,
             commands::oauth_complete,
             commands::oauth_cancel,
+            commands::get_account_plan,
             commands::probe_chrome_debug_port,
             commands::verify_attestation
         ])
